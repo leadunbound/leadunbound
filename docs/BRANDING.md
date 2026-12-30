@@ -1,6 +1,6 @@
 # Branding
 
-The product is named LeadUnbound. It was developed under the working name Open Sales Platform. The name has not been checked or registered as a trademark, and no domain or social account is claimed here.
+The product is named LeadUnbound. It was developed under the working name Open Sales Platform. The project website is <https://leadunbound.xyz>. The name has not been legally cleared or registered as a trademark, and no social account is claimed here.
 
 | | |
 |---|---|

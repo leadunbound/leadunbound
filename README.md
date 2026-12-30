@@ -6,9 +6,14 @@
 
 Open-source, self-hosted AI sales intelligence and human-approved outreach.
 
+Website: <https://leadunbound.xyz>
+
 > [!WARNING]
 > **Experimental alpha. Not production-ready.**
-> Use synthetic data only. No campaign email can reach a real recipient, no hosted AI provider has been verified, and live data sources are off. There has been no independent security review and no legal review. No version is supported.
+> Use synthetic data only; do not enter real or sensitive personal data, and do not expose an installation to the internet. No campaign email can reach a real recipient, no hosted AI provider has been verified, and live data sources are off. There has been no independent security review and no legal review. No version is supported.
+
+## Who it is for
+Developers and technical operators who want to evaluate or help build sales tooling that they run themselves. It is not yet for sales teams working with real prospects.
 
 ## What it does
 - Keeps your company knowledge and ideal customer profiles.
@@ -27,8 +32,14 @@ Open-source, self-hosted AI sales intelligence and human-approved outreach.
 | Planned | Claude Code, Codex and Grok CLI adapters; managed hosting ([roadmap](ROADMAP.md)) |
 | Outstanding before production | [Release gates](docs/RELEASE-GATES.md) and [known limitations](docs/KNOWN-LIMITATIONS.md) |
 
+## Data ownership and privacy
+You run the whole stack. Data stays in your own PostgreSQL database, there is no telemetry, and nothing leaves unless you configure a destination ([privacy notes](docs/PRIVACY.md)). Self-hosting does not by itself make processing lawful: you are the controller of what your installation holds.
+
+No message is sent until an Owner or Admin approves that exact version and activates the campaign. Editing a message removes its approval.
+
 ## Quick start
-Linux with Docker Engine, Compose 2.24.4 or later, and Node 24.
+**Verified on:** Linux x86_64 (amd64). arm64 has not been verified on the current code. macOS and Windows are not supported hosts.
+**Requirements:** Docker Engine, Compose 2.24.4 or later, and Node 24.
 
 ```bash
 git clone https://github.com/leadunbound/leadunbound.git
@@ -61,6 +72,9 @@ Model output never acts by itself: permissions, approval, eligibility and suppre
 [Security policy](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md)
 
 Some internal identifiers begin with `osp`, from the project's earlier working name. They are kept for compatibility ([list](docs/BRANDING.md#identifiers-that-keep-the-older-spelling)).
+
+## Support and security
+Questions and bugs: see [support](SUPPORT.md). Never report a vulnerability in a public issue: see the [security policy](SECURITY.md).
 
 ## Licence
 [GNU Affero General Public License v3.0 only](LICENSE). Third-party components keep their own licences and notices ([third-party licences](docs/THIRD-PARTY.md)).

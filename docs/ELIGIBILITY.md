@@ -33,7 +33,7 @@ Disabled until a policy for the recipient's jurisdiction records a completed leg
 In this version sending reaches allow-listed test recipients only, even with a reviewed policy.
 
 ## Opt-out by reply
-A reply that asks to stop creates workspace suppression . A fixed phrase list per supported language decides the clear cases without a model; unclear cases keep sending paused until a person confirms. A model alone never lifts a suppression or creates permission.
+A reply that asks to stop creates workspace suppression. A fixed phrase list per supported language decides the clear cases without a model; unclear cases keep sending paused until a person confirms. A model alone never lifts a suppression or creates permission.
 
 Any reply, or a bounce, stops the remaining steps for that address in every campaign. The stop phrases are "unsubscribe", "stop emailing me", "remove me" and "do not (don't) contact me", read from the subject and the new text, not from quoted text; they block the address. Every other reply holds it until an Owner or Admin blocks or releases it. A permanent bounce marks the contact and pauses the campaign. The mailbox is read immediately before each send; if it cannot be read, nothing is sent and the campaign pauses. Mail is matched by thread headers, else by the sender's address; a forged message can therefore stop sending or block an address, never permit it.
 

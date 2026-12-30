@@ -1,0 +1,19 @@
+# Feature freeze: version updates are off (limit 0). Security updates still open pull requests; nothing merges by itself.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 0
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 0
+  - package-ecosystem: docker
+    directories: ['/', '/apps/local-agent-runner/proxy']
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 0
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 0

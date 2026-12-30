@@ -1,5 +1,5 @@
 # Known limitations
-LeadUnbound is an experimental alpha. It has had **no independent security review, no accessibility audit and no legal review**, and claims no compliance certification. Use synthetic data only.
+LeadUnbound is an experimental alpha. It has had **no independent security review, no accessibility audit and no legal review**, and claims no compliance certification. Use synthetic data only. **Do not use it in production or with real or sensitive data, and do not expose it to the internet.** A published source tree can be run by anyone; these limits apply to every copy and fork.
 
 ## Not available
 - **Real email delivery.** Campaign and reply mail reach only a local or private test mail server, and only allow-listed `example.test` recipients.
@@ -14,6 +14,7 @@ AI answers, mail delivery, the sender's SPF/DKIM/DMARC result and all records ar
 ## Security limitations
 - **The database trusts the API and the worker.** Row-level security defends against application defects, not against someone who obtains either service's database credentials. Keep them, and the host, private.
 - **A restored or rolled-back database can bring back removed data or revoked access.** A hold detects many cases, not all. Follow the [restore safety procedure](BACKUP-RESTORE.md).
+- **The local agent runner needs access to the container engine**, which on rootful Linux is equivalent to root on that host. Run it only on a host you dedicate to it.
 - Password recovery is not verified for a real installation.
 - A forged inbound message can stop sending to an address or block it; it cannot permit sending.
 - Draft checks are a fixed English phrase list. A person must read every message before approving it.
