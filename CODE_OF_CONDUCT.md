@@ -13,4 +13,4 @@ This applies to the LeadUnbound repositories, issues, pull requests and any othe
 - Using the project or its spaces to send unsolicited messages, to scrape data without authorization, or to work around consent, blocklists or unsubscribe requests.
 
 ## Reporting and enforcement
-Report a problem to a maintainer of the [leadunbound](https://github.com/leadunbound) organization. A dedicated private contact address has **not been set up yet**; one is required before the repository is made public. Maintainers may edit or remove contributions, and may warn, suspend or remove participants. Reports are kept confidential as far as acting on them allows.
+Report a problem privately to the maintainers of the [leadunbound](https://github.com/leadunbound) organization at [info@leadunbound.xyz](mailto:info@leadunbound.xyz). Maintainers may edit or remove contributions, and may warn, suspend or remove participants. Reports are kept confidential as far as acting on them allows.

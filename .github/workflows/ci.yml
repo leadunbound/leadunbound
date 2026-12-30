@@ -1,5 +1,5 @@
 name: CI
-# A private repository on GitHub Free has a monthly allowance of minutes and a full run is long, so:
+# A full run is long, so:
 # documentation-only pushes skip this (secrets.yml still runs), a newer push cancels the older run, and
 # arm64 (gate G3) runs only when started by hand. Locally the same checks are in docs/TESTING.md.
 on:

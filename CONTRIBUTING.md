@@ -48,8 +48,8 @@ By making a contribution to this project, I certify that:
 ## Branches and continuous integration
 | Branch | Holds |
 |---|---|
-| `dev` (default) | Integration. Branch from it and open a pull request against it |
-| `main` | Reviewed snapshots, updated only by pull request from `dev` |
+| `dev` | Integration. Branch from it and open your pull request against it, not against `main` |
+| `main` (default) | Reviewed snapshots, updated only by pull request from `dev` |
 
 Do not rewrite pushed history. CI runs amd64 on pushes to `dev` and on pull requests; arm64 runs when the workflow is started by hand.
 
