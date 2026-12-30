@@ -9,3 +9,6 @@ Initial publication of the source code. Experimental alpha; no release has been 
 - Inbox, reply and bounce handling, reports, signed webhooks.
 - AI gateway and local agent runner, verified against fakes only.
 - Docker Compose deployment, backup and restore tooling.
+
+## Known advisory
+- `minimatch` (GHSA-p9q2-3w37-w9wr, moderate, CPU denial of service) is reached only through the lint tooling, not through shipped images. It is left in place during the feature freeze.

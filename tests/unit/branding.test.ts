@@ -23,6 +23,12 @@ describe('product name (owner, 2026-12-30)', () => {
     expect(current.filter((file) => /LeadUnBound|Leadunbound|Lead Unbound/.test(read(file)))).toEqual([]);
   });
 
+  it('describes its maturity one way', () => {
+    const pages = sources('apps/web/src');
+    expect(pages.filter((file) => /beta candidate|public beta|\bbeta\b/i.test(read(file)))).toEqual([]);
+    expect(read('apps/web/src/app/self-host/page.tsx')).toContain('This is an experimental alpha.');
+  });
+
   it('is the only product name sent to other servers', () => {
     const sent = ['apps/api/src', 'apps/worker/src', 'apps/local-agent-runner/src', 'packages'].flatMap(sources).filter((file) => !file.includes('/dist/'));
     expect(sent.filter((file) => /OpenSalesPlatform/.test(read(file)))).toEqual([]);

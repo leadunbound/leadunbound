@@ -15,7 +15,7 @@ docker compose up -d --build --wait
 docker compose exec api node apps/api/dist/bootstrap-token.js`}</pre>
       <p>Open <code>/setup</code> with the printed token. Back up the <code>.env</code> file apart from the database: it holds the keys.</p>
       <h2>Before real data</h2>
-      <p>This is a beta candidate. Its release gates are not all closed; until they are, use synthetic data only. See <code>RELEASE-GATES.md</code>.</p>
+      <p>This is an experimental alpha. Its release gates are not all closed; until they are, use synthetic data only. See <code>RELEASE-GATES.md</code>.</p>
     </PublicLayout>
   );
 }
