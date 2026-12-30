@@ -12,6 +12,4 @@ Initial publication of the source code. Experimental alpha; no release has been 
 
 ## Unreleased
 - Public repository preparation: support page, clearer limitations and supported platform, Dependabot configuration, pinned workflow actions.
-
-## Known advisory
-- `minimatch` (GHSA-p9q2-3w37-w9wr, moderate, CPU denial of service) is reached only through the lint tooling, not through shipped images. It is left in place during the feature freeze.
+- Lint tooling: `minimatch` updated to 11.0.31 in the lockfile for GHSA-p9q2-3w37-w9wr (moderate, CPU denial of service).
