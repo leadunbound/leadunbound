@@ -1,0 +1,319 @@
+{
+  "version": 1,
+  "note": "DEMO: invented companies and roles",
+  "icp": {
+    "titles": [
+      "Head of Operations"
+    ],
+    "countries": [
+      "DE",
+      "AT"
+    ],
+    "industries": [
+      "Water utilities"
+    ],
+    "companyTypes": [
+      "Public utility"
+    ],
+    "companySizes": [
+      "50-500"
+    ],
+    "exclusions": {
+      "titles": [
+        "Intern"
+      ],
+      "countries": [],
+      "industries": [],
+      "companyTypes": [],
+      "companySizes": []
+    }
+  },
+  "cases": [
+    {
+      "name": "exact fit",
+      "expected": "match",
+      "nearMiss": false,
+      "subject": {
+        "titles": [
+          "Head of Operations"
+        ],
+        "countries": [
+          "DE"
+        ],
+        "industries": [
+          "Water utilities"
+        ],
+        "companyTypes": [
+          "Public utility"
+        ],
+        "companySizes": [
+          "120"
+        ]
+      }
+    },
+    {
+      "name": "fit in the second country",
+      "expected": "match",
+      "nearMiss": false,
+      "subject": {
+        "titles": [
+          "Head of Operations"
+        ],
+        "countries": [
+          "AT"
+        ],
+        "industries": [
+          "Water utilities"
+        ],
+        "companyTypes": [
+          "Public utility"
+        ],
+        "companySizes": [
+          "120"
+        ]
+      }
+    },
+    {
+      "name": "fit, different letter case",
+      "expected": "match",
+      "nearMiss": false,
+      "subject": {
+        "titles": [
+          "head of operations"
+        ],
+        "countries": [
+          "DE"
+        ],
+        "industries": [
+          "WATER UTILITIES"
+        ],
+        "companyTypes": [
+          "Public utility"
+        ],
+        "companySizes": [
+          "120"
+        ]
+      }
+    },
+    {
+      "name": "fit at the lower size bound",
+      "expected": "match",
+      "nearMiss": false,
+      "subject": {
+        "titles": [
+          "Head of Operations"
+        ],
+        "countries": [
+          "DE"
+        ],
+        "industries": [
+          "Water utilities"
+        ],
+        "companyTypes": [
+          "Public utility"
+        ],
+        "companySizes": [
+          "50-200"
+        ]
+      }
+    },
+    {
+      "name": "similar title",
+      "expected": "no_match",
+      "nearMiss": true,
+      "subject": {
+        "titles": [
+          "Head of Operations Support"
+        ],
+        "countries": [
+          "DE"
+        ],
+        "industries": [
+          "Water utilities"
+        ],
+        "companyTypes": [
+          "Public utility"
+        ],
+        "companySizes": [
+          "120"
+        ]
+      }
+    },
+    {
+      "name": "wrong industry",
+      "expected": "no_match",
+      "nearMiss": true,
+      "subject": {
+        "titles": [
+          "Head of Operations"
+        ],
+        "countries": [
+          "DE"
+        ],
+        "industries": [
+          "Water sports"
+        ],
+        "companyTypes": [
+          "Public utility"
+        ],
+        "companySizes": [
+          "120"
+        ]
+      }
+    },
+    {
+      "name": "neighbouring country",
+      "expected": "no_match",
+      "nearMiss": true,
+      "subject": {
+        "titles": [
+          "Head of Operations"
+        ],
+        "countries": [
+          "CH"
+        ],
+        "industries": [
+          "Water utilities"
+        ],
+        "companyTypes": [
+          "Public utility"
+        ],
+        "companySizes": [
+          "120"
+        ]
+      }
+    },
+    {
+      "name": "just too large",
+      "expected": "no_match",
+      "nearMiss": true,
+      "subject": {
+        "titles": [
+          "Head of Operations"
+        ],
+        "countries": [
+          "DE"
+        ],
+        "industries": [
+          "Water utilities"
+        ],
+        "companyTypes": [
+          "Public utility"
+        ],
+        "companySizes": [
+          "501-1000"
+        ]
+      }
+    },
+    {
+      "name": "wrong company type",
+      "expected": "no_match",
+      "nearMiss": true,
+      "subject": {
+        "titles": [
+          "Head of Operations"
+        ],
+        "countries": [
+          "DE"
+        ],
+        "industries": [
+          "Water utilities"
+        ],
+        "companyTypes": [
+          "Private company"
+        ],
+        "companySizes": [
+          "120"
+        ]
+      }
+    },
+    {
+      "name": "excluded title",
+      "expected": "no_match",
+      "nearMiss": false,
+      "subject": {
+        "titles": [
+          "Intern"
+        ],
+        "countries": [
+          "DE"
+        ],
+        "industries": [
+          "Water utilities"
+        ],
+        "companyTypes": [
+          "Public utility"
+        ],
+        "companySizes": [
+          "120"
+        ]
+      }
+    },
+    {
+      "name": "size partly outside",
+      "expected": "unknown",
+      "nearMiss": true,
+      "subject": {
+        "titles": [
+          "Head of Operations"
+        ],
+        "countries": [
+          "DE"
+        ],
+        "industries": [
+          "Water utilities"
+        ],
+        "companyTypes": [
+          "Public utility"
+        ],
+        "companySizes": [
+          "400-600"
+        ]
+      }
+    },
+    {
+      "name": "industry not recorded",
+      "expected": "unknown",
+      "nearMiss": true,
+      "subject": {
+        "titles": [
+          "Head of Operations"
+        ],
+        "countries": [
+          "DE"
+        ],
+        "companyTypes": [
+          "Public utility"
+        ],
+        "companySizes": [
+          "120"
+        ]
+      }
+    },
+    {
+      "name": "job title not recorded",
+      "expected": "unknown",
+      "nearMiss": true,
+      "subject": {
+        "countries": [
+          "DE"
+        ],
+        "industries": [
+          "Water utilities"
+        ],
+        "companyTypes": [
+          "Public utility"
+        ],
+        "companySizes": [
+          "120"
+        ]
+      }
+    },
+    {
+      "name": "nothing recorded",
+      "expected": "unknown",
+      "nearMiss": false,
+      "subject": {}
+    }
+  ]
+}

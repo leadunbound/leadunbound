@@ -1,0 +1,44 @@
+{
+  "name": "open-sales-platform",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=24.11.0 <25"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm --filter \"./packages/*\" --filter @osp/api --filter @osp/worker --filter @osp/local-agent-runner build && pnpm -r --if-present typecheck && tsc -p tests/tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test",
+    "test:isolation": "vitest run --project isolation",
+    "db:provision": "pnpm --filter @osp/database db:provision",
+    "db:migrate": "pnpm --filter @osp/database db:migrate",
+    "db:generate": "pnpm --filter @osp/database db:generate",
+    "bootstrap:token": "pnpm --filter @osp/api bootstrap:token",
+    "licenses:check": "node scripts/check-licenses.mjs",
+    "audit:deps": "pnpm audit --audit-level=high"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "@osp/api": "workspace:*",
+    "@osp/auth": "workspace:*",
+    "@osp/database": "workspace:*",
+    "@osp/local-agent-runner": "workspace:*",
+    "@osp/shared": "workspace:*",
+    "@osp/worker": "workspace:*",
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/pg": "8.23.1",
+    "eslint": "^10.17.0",
+    "pg": "8.23.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  }
+}

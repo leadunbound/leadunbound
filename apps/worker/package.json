@@ -1,0 +1,31 @@
+{
+  "name": "@osp/worker",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/worker.d.ts",
+      "default": "./dist/worker.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@osp/ai-gateway": "workspace:*",
+    "@osp/database": "workspace:*",
+    "@osp/shared": "workspace:*",
+    "bullmq": "6.9.1",
+    "imapflow": "2.12.2",
+    "ioredis": "6.2.0",
+    "nodemailer": "10.6.6",
+    "sax": "2.0.0"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "8.0.2"
+  }
+}

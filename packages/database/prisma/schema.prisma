@@ -1,0 +1,934 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Better Auth tables: global identity data, not tenant-owned, never granted to the worker.
+model User {
+  id            String       @id
+  name          String
+  email         String       @unique
+  emailVerified Boolean      @default(false) @map("email_verified")
+  image         String?
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sessions      Session[]
+  accounts      Account[]
+  memberships   Membership[]
+  sessionsEpoch Int          @default(0) @map("sessions_epoch")
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  token     String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authEpoch Int      @default(0) @map("auth_epoch")
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+/// One row. Not tenant data.
+model InstanceState {
+  id                 Int       @id @default(1)
+  bootstrapTokenHash String?   @map("bootstrap_token_hash")
+  bootstrapExpiresAt DateTime? @map("bootstrap_expires_at") @db.Timestamptz(3)
+  initializedAt      DateTime? @map("initialized_at") @db.Timestamptz(3)
+
+  @@map("instance_state")
+}
+
+model SecurityState {
+  id    Int @id
+  epoch Int
+
+  @@map("security_state")
+}
+
+enum Role {
+  owner
+  admin
+  member
+}
+
+model Workspace {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  memberships Membership[]
+  invitations Invitation[]
+  auditLogs   AuditLog[]
+  jobs        Job[]
+  aiProviders   AiProvider[]
+  aiCredentials AiCredential[]
+  aiRoutes      AiTaskRoute[]
+  aiSettings    AiSettings?
+  aiTasks AiTask[]
+  aiUsage AiUsageDaily[]
+  signalSources SignalSource[]
+  signals       Signal[]
+  companies     Company[]
+  retention     RetentionSettings?
+  businessProfile BusinessProfile?
+  knowledge       KnowledgeDocument[]
+  icpProfiles     IcpProfile[]
+  sendingWindow   SendingWindow?
+  deletion        WorkspaceDeletion?
+
+  @@map("workspaces")
+}
+
+model WorkspaceDeletion {
+  workspaceId String    @id @map("workspace_id") @db.Uuid
+  requestedBy String    @map("requested_by")
+  requestedAt DateTime  @default(now()) @map("requested_at") @db.Timestamptz(3)
+  approvedBy  String?   @map("approved_by")
+  approvedAt  DateTime? @map("approved_at") @db.Timestamptz(3)
+  purgeAfter  DateTime  @map("purge_after") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("workspace_deletions")
+}
+
+/// Instance level and outlives its workspace; written only by the database and the operator commands.
+model DeletionAudit {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt   DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  workspaceId String   @map("workspace_id") @db.Uuid
+  action      String
+  actorUserId String?  @map("actor_user_id")
+  operator    String?
+  reason      String?
+
+  @@map("deletion_audit")
+}
+
+model Membership {
+  workspaceId String    @map("workspace_id") @db.Uuid
+  userId      String    @map("user_id")
+  role        Role
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  offersReceived OwnershipOffer[] @relation("offerRecipient")
+  offersMade     OwnershipOffer[] @relation("offerCreator")
+
+  @@id([workspaceId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+model OwnershipOffer {
+  id          String     @id @default(uuid()) @db.Uuid
+  workspaceId String     @map("workspace_id") @db.Uuid
+  userId      String     @map("user_id")
+  createdById String     @map("created_by_id")
+  expiresAt   DateTime   @map("expires_at") @db.Timestamptz(3)
+  acceptedAt  DateTime?  @map("accepted_at") @db.Timestamptz(3)
+  revokedAt   DateTime?  @map("revoked_at") @db.Timestamptz(3)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  recipient   Membership @relation("offerRecipient", fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+  creator     Membership @relation("offerCreator", fields: [workspaceId, createdById], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@index([workspaceId, userId])
+  @@index([workspaceId, createdById])
+  @@map("ownership_offers")
+}
+
+model OperatorAudit {
+  id          String   @id @default(uuid()) @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  operator    String
+  action      String
+  workspaceId String   @map("workspace_id") @db.Uuid
+  userId      String   @map("user_id")
+  reason      String
+
+  @@map("operator_audit")
+}
+
+model Invitation {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  email       String
+  role        Role
+  tokenHash   String    @unique @map("token_hash")
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  acceptedAt  DateTime? @map("accepted_at") @db.Timestamptz(3)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdById String    @map("created_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@map("invitations")
+}
+
+model AuditLog {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  actorUserId String?   @map("actor_user_id")
+  action      String
+  targetType  String    @map("target_type")
+  targetId    String    @map("target_id")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@map("audit_logs")
+}
+
+enum JobStatus {
+  queued
+  running
+  succeeded
+  failed
+}
+
+model Job {
+  id             String     @id @default(uuid()) @db.Uuid
+  workspaceId    String     @map("workspace_id") @db.Uuid
+  type           String
+  status         JobStatus  @default(queued)
+  idempotencyKey String     @map("idempotency_key")
+  result         Json?
+  input          Json?
+  error          String?
+  attempts       Int        @default(0)
+  createdById    String     @map("created_by_id")
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  agentRunId     String?    @map("agent_run_id") @db.Uuid
+  workspace      Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  outbox         JobOutbox?
+
+  @@unique([workspaceId, idempotencyKey])
+  @@unique([id, workspaceId])
+  @@map("jobs")
+}
+
+/// Identifiers only. The composite key stops an entry pointing at another workspace's job.
+model JobOutbox {
+  jobId       String   @id @map("job_id") @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  job         Job      @relation(fields: [jobId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@unique([jobId, workspaceId])
+  @@map("job_outbox")
+}
+
+model AiProvider {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  kind String
+  displayName String @map("display_name")
+  endpointName String? @map("endpoint_name")
+  enabled Boolean @default(dbgenerated("false"))
+  validatedLiveAt DateTime? @map("validated_live_at") @db.Timestamptz(3)
+  credentialVersion Int @default(dbgenerated("0")) @map("credential_version")
+  createdAt DateTime  @default(dbgenerated("CURRENT_TIMESTAMP")) @map("created_at") @db.Timestamptz(3)
+  retiredAt DateTime? @map("retired_at") @db.Timestamptz(3)
+  destinationAcknowledged String? @map("destination_acknowledged")
+  connectionChangedAt DateTime? @map("connection_changed_at") @db.Timestamptz(3)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  credentials AiCredential[]
+  routes AiTaskRoute[]
+
+  @@unique([workspaceId, id])
+  @@map("ai_providers")
+}
+
+model AiCredential {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  providerId String @map("provider_id") @db.Uuid
+  ciphertext Bytes
+  wrappedKey Bytes @map("wrapped_key")
+  keyId String @map("key_id")
+  algorithm String
+  version Int
+  hint String?
+  createdAt DateTime  @default(dbgenerated("CURRENT_TIMESTAMP")) @map("created_at") @db.Timestamptz(3)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  provider AiProvider @relation(fields: [workspaceId, providerId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@unique([workspaceId, providerId])
+  @@map("ai_credentials")
+}
+
+model AiTaskRoute {
+  workspaceId String @map("workspace_id") @db.Uuid
+  task String
+  providerId String @map("provider_id") @db.Uuid
+  model String
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  provider AiProvider @relation(fields: [workspaceId, providerId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@id([workspaceId, task])
+  @@index([workspaceId, providerId])
+  @@map("ai_task_routes")
+}
+
+model AiSettings {
+  workspaceId String @map("workspace_id") @db.Uuid @id
+  localOnly Boolean @default(dbgenerated("true")) @map("local_only")
+  dailyRequests Int @default(dbgenerated("500")) @map("daily_requests")
+  dailyTokens Int @default(dbgenerated("1000000")) @map("daily_tokens")
+  concurrency Int @default(dbgenerated("2")) @map("concurrency")
+  inputRetentionDays Int @default(dbgenerated("7")) @map("input_retention_days")
+  outputRetentionDays Int @default(dbgenerated("7")) @map("output_retention_days")
+  metadataRetentionDays Int @default(dbgenerated("30")) @map("metadata_retention_days")
+  usageRetentionDays Int @default(dbgenerated("90")) @map("usage_retention_days")
+  noHistory Boolean @default(dbgenerated("false")) @map("no_history")
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("ai_settings")
+}
+
+model AiTask {
+  id              String    @id @db.Uuid
+  workspaceId     String    @map("workspace_id") @db.Uuid
+  task            String
+  state           String    @default(dbgenerated("'queued'"))
+  idempotencyKey  String    @map("idempotency_key") @db.Uuid
+  requestHash     String    @map("request_hash")
+  providerId      String    @map("provider_id") @db.Uuid
+  providerKind    String    @map("provider_kind")
+  model           String
+  noHistory       Boolean   @map("no_history")
+  createdById     String    @map("created_by_id")
+  createdAt       DateTime  @default(dbgenerated("CURRENT_TIMESTAMP")) @map("created_at") @db.Timestamptz(3)
+  startedAt       DateTime? @map("started_at") @db.Timestamptz(3)
+  completedAt     DateTime? @map("completed_at") @db.Timestamptz(3)
+  leaseToken      String?   @map("lease_token") @db.Uuid
+  leaseUntil      DateTime? @map("lease_until") @db.Timestamptz(3)
+  cancelRequested Boolean   @default(dbgenerated("false")) @map("cancel_requested")
+  contentDeleted  Boolean   @default(dbgenerated("false")) @map("content_deleted")
+  errorCode       String?   @map("error_code")
+  requestId       String?   @map("request_id")
+  usageLabel      String?   @map("usage_label")
+  inputTokens     Int?      @map("input_tokens")
+  outputTokens    Int?      @map("output_tokens")
+  durationMs      Int?      @map("duration_ms")
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  payloads        AiTaskPayload[]
+  outbox          AiTaskOutbox?
+
+  @@unique([workspaceId, idempotencyKey])
+  @@unique([id, workspaceId])
+  @@index([workspaceId, createdAt])
+  @@map("ai_tasks")
+}
+
+model AiTaskPayload {
+  taskId      String @map("task_id") @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  kind        String
+  content     Json
+  task        AiTask @relation(fields: [taskId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@id([taskId, kind])
+  @@map("ai_task_payloads")
+}
+
+/// Identifiers only.
+model AiTaskOutbox {
+  taskId      String   @id @map("task_id") @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  nextAt      DateTime @default(dbgenerated("CURRENT_TIMESTAMP")) @map("next_at") @db.Timestamptz(3)
+  task        AiTask   @relation(fields: [taskId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@unique([taskId, workspaceId])
+  @@index([nextAt])
+  @@map("ai_task_outbox")
+}
+
+model AiUsageDaily {
+  workspaceId     String    @map("workspace_id") @db.Uuid
+  day             DateTime  @db.Date
+  providerKind    String    @map("provider_kind")
+  model           String
+  tasks           Int
+  inputTokens     BigInt    @map("input_tokens")
+  outputTokens    BigInt    @map("output_tokens")
+  estimatedTokens BigInt    @map("estimated_tokens")
+  durationMs      BigInt    @map("duration_ms")
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, day, providerKind, model])
+  @@map("ai_usage_daily")
+}
+
+model SignalSource {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  kind        String
+  name        String
+  url         String?
+  createdAt   DateTime @default(dbgenerated("CURRENT_TIMESTAMP")) @map("created_at") @db.Timestamptz(3)
+  enabled           Boolean   @default(false)
+  termsReviewedOn   DateTime? @map("terms_reviewed_on") @db.Date
+  termsReviewedById String?   @map("terms_reviewed_by_id")
+  termsUrl          String?   @map("terms_url")
+  termsNotes        String?   @map("terms_notes")
+  webhookVersion    Int       @default(0) @map("webhook_version")
+  webhookIssuedById String?   @map("webhook_issued_by_id")
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  sightings   SignalSighting[]
+  exclusions  SourceExclusion[]
+
+  @@unique([workspaceId, id])
+  @@map("signal_sources")
+}
+
+model SourceExclusion {
+  id             String       @id @default(uuid()) @db.Uuid
+  workspaceId    String       @map("workspace_id") @db.Uuid
+  sourceId       String       @map("source_id") @db.Uuid
+  field          String
+  value          String
+  excludedCount  Int          @default(0) @map("excluded_count")
+  lastExcludedAt DateTime?    @map("last_excluded_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(dbgenerated("CURRENT_TIMESTAMP")) @map("created_at") @db.Timestamptz(3)
+  source         SignalSource @relation(fields: [workspaceId, sourceId], references: [workspaceId, id], onDelete: Cascade, map: "source_exclusions_source_fkey")
+
+  @@unique([sourceId, field, value])
+  @@index([workspaceId, sourceId])
+  @@map("source_exclusions")
+}
+
+model Signal {
+  id             String    @id @default(uuid()) @db.Uuid
+  workspaceId    String    @map("workspace_id") @db.Uuid
+  firstOrigin    String    @map("first_origin")
+  type           String?
+  typeBasis      String?   @map("type_basis")
+  title          String
+  url            String
+  eventAt        DateTime? @map("event_at") @db.Timestamptz(3)
+  retrievedAt    DateTime  @map("retrieved_at") @db.Timestamptz(3)
+  datedAt        DateTime  @map("dated_at") @db.Timestamptz(3)
+  country        String?
+  countrySource  String?   @map("country_source")
+  language       String?
+  languageSource String?   @map("language_source")
+  contentHash    String    @map("content_hash")
+  excerpt        String?
+  reported       Json?
+  state          String    @default(dbgenerated("'new'"))
+  dismissReason  String?   @map("dismiss_reason")
+  stateById      String?   @map("state_by_id")
+  stateAt        DateTime? @map("state_at") @db.Timestamptz(3)
+  keptAt         DateTime? @map("kept_at") @db.Timestamptz(3)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  sightings      SignalSighting[]
+  companies      SignalCompany[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, datedAt, id])
+  @@index([workspaceId, url])
+  @@index([workspaceId, contentHash])
+  @@map("signals")
+}
+
+model SignalSighting {
+  id          String       @id @default(uuid()) @db.Uuid
+  workspaceId String       @map("workspace_id") @db.Uuid
+  signalId    String       @map("signal_id") @db.Uuid
+  sourceId    String       @map("source_id") @db.Uuid
+  origin      String
+  externalId  String?      @map("external_id")
+  url         String
+  retrievedAt DateTime     @map("retrieved_at") @db.Timestamptz(3)
+  signal      Signal       @relation(fields: [workspaceId, signalId], references: [workspaceId, id], onDelete: Cascade, map: "signal_sightings_signal_fkey")
+  source      SignalSource @relation(fields: [workspaceId, sourceId], references: [workspaceId, id], onDelete: Cascade, map: "signal_sightings_source_fkey")
+
+  @@index([workspaceId, signalId])
+  @@index([workspaceId, url])
+  @@index([sourceId, externalId])
+  @@map("signal_sightings")
+}
+
+model Company {
+  id             String   @id @default(uuid()) @db.Uuid
+  workspaceId    String   @map("workspace_id") @db.Uuid
+  firstOrigin    String   @map("first_origin")
+  name           String
+  nameKey        String   @map("name_key")
+  domain         String?
+  country        String?
+  countrySource  String?  @map("country_source")
+  language       String?
+  languageSource String?  @map("language_source")
+  createdAt      DateTime @default(dbgenerated("CURRENT_TIMESTAMP")) @map("created_at") @db.Timestamptz(3)
+  lastActivityAt DateTime @default(dbgenerated("CURRENT_TIMESTAMP")) @map("last_activity_at") @db.Timestamptz(3)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  signals        SignalCompany[]
+  sources        CompanySource[]
+  facts          CompanyFact[]
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, domain])
+  @@index([workspaceId, nameKey])
+  @@map("companies")
+}
+
+model CompanyFact {
+  companyId    String   @map("company_id") @db.Uuid
+  workspaceId  String   @map("workspace_id") @db.Uuid
+  field        String
+  value        String
+  sourceUrl    String   @map("source_url")
+  recordedById String   @map("recorded_by_id")
+  recordedAt   DateTime @default(now()) @map("recorded_at") @db.Timestamptz(3)
+  company      Company  @relation(fields: [workspaceId, companyId], references: [workspaceId, id], onDelete: Cascade, map: "company_facts_company_fkey")
+
+  @@id([companyId, field])
+  @@index([workspaceId])
+  @@map("company_facts")
+}
+
+model CompanySource {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  origin      String
+  signalId    String?  @map("signal_id") @db.Uuid
+  recordedAt  DateTime @default(dbgenerated("CURRENT_TIMESTAMP")) @map("recorded_at") @db.Timestamptz(3)
+  company     Company  @relation(fields: [workspaceId, companyId], references: [workspaceId, id], onDelete: Cascade, map: "company_sources_company_fkey")
+
+  @@index([workspaceId, companyId])
+  @@map("company_sources")
+}
+
+model SignalCompany {
+  workspaceId String  @map("workspace_id") @db.Uuid
+  signalId    String  @map("signal_id") @db.Uuid
+  companyId   String  @map("company_id") @db.Uuid
+  matchMethod String  @map("match_method")
+  identity    String
+  signal      Signal  @relation(fields: [workspaceId, signalId], references: [workspaceId, id], onDelete: Cascade, map: "signal_companies_signal_fkey")
+  company     Company @relation(fields: [workspaceId, companyId], references: [workspaceId, id], onDelete: Cascade, map: "signal_companies_company_fkey")
+
+  @@id([signalId, companyId])
+  @@index([workspaceId, companyId])
+  @@map("signal_companies")
+}
+
+model RetentionSettings {
+  workspaceId      String @id @map("workspace_id") @db.Uuid
+  excerptDays      Int    @default(dbgenerated("90")) @map("excerpt_days")
+  signalDays       Int    @default(dbgenerated("180")) @map("signal_days")
+  keptSignalMonths Int    @default(dbgenerated("24")) @map("kept_signal_months")
+  companyMonths    Int    @default(dbgenerated("24")) @map("company_months")
+  contactMonths    Int    @default(dbgenerated("12")) @map("contact_months")
+  processingRecordMonths Int @default(dbgenerated("36")) @map("processing_record_months")
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("retention_settings")
+}
+
+model BusinessProfile {
+  workspaceId String    @id @map("workspace_id") @db.Uuid
+  website     String?
+  updatedById String    @map("updated_by_id")
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("business_profiles")
+}
+
+model KnowledgeDocument {
+  id          String    @id @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  kind        String
+  content     String
+  source      String
+  basis       String?
+  sourceUrl   String?   @map("source_url")
+  sourceDate  DateTime  @map("source_date") @db.Timestamptz(3)
+  createdById String    @map("created_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@map("knowledge_documents")
+}
+
+model IcpProfile {
+  id             String       @id @db.Uuid
+  workspaceId    String       @map("workspace_id") @db.Uuid
+  name           String
+  currentVersion Int          @map("current_version")
+  proposalTaskId String?      @map("proposal_task_id") @db.Uuid
+  createdById    String       @map("created_by_id")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace      Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  versions       IcpVersion[]
+
+  @@unique([id, workspaceId])
+  @@index([workspaceId, createdAt])
+  @@map("icp_profiles")
+}
+
+model IcpVersion {
+  icpId       String     @map("icp_id") @db.Uuid
+  workspaceId String     @map("workspace_id") @db.Uuid
+  version     Int
+  criteria    Json
+  source      String
+  createdById String     @map("created_by_id")
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  profile     IcpProfile @relation(fields: [icpId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@id([icpId, version])
+  @@map("icp_versions")
+}
+
+/// SF-17. Row-level security, constraints and the worker's scheduling functions are in the migration.
+model Agent {
+  id            String    @id @default(uuid()) @db.Uuid
+  workspaceId   String    @map("workspace_id") @db.Uuid
+  name          String
+  objective     String?
+  icpId         String?   @map("icp_id") @db.Uuid
+  intervalHours Int?      @map("interval_hours")
+  status        String    @default(dbgenerated("'draft'"))
+  error         String?
+  errorAt       DateTime? @map("error_at") @db.Timestamptz(3)
+  activatedById String?   @map("activated_by_id")
+  nextRunAt     DateTime? @map("next_run_at") @db.Timestamptz(3)
+  lastSuccessAt DateTime? @map("last_success_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(dbgenerated("CURRENT_TIMESTAMP")) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([workspaceId, id])
+  @@index([status, nextRunAt])
+  @@map("agents")
+}
+
+model AgentSource {
+  workspaceId String  @map("workspace_id") @db.Uuid
+  agentId     String  @map("agent_id") @db.Uuid
+  sourceId    String  @map("source_id") @db.Uuid
+  query       String?
+
+  @@id([agentId, sourceId])
+  @@index([workspaceId, agentId])
+  @@map("agent_sources")
+}
+
+model AgentRun {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  agentId     String    @map("agent_id") @db.Uuid
+  trigger     String
+  status      String    @default(dbgenerated("'queued'"))
+  error       String?
+  createdAt   DateTime  @default(dbgenerated("CURRENT_TIMESTAMP")) @map("created_at") @db.Timestamptz(3)
+  startedAt   DateTime? @map("started_at") @db.Timestamptz(3)
+  finishedAt  DateTime? @map("finished_at") @db.Timestamptz(3)
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, agentId, createdAt])
+  @@map("agent_runs")
+}
+
+model Contact {
+  id           String   @id @default(uuid()) @db.Uuid
+  workspaceId  String   @map("workspace_id") @db.Uuid
+  firstOrigin  String   @map("first_origin")
+  email        String?
+  emailKey     String?  @map("email_key")
+  firstName    String?  @map("first_name")
+  lastName     String?  @map("last_name")
+  jobTitle     String?  @map("job_title")
+  companyId    String?  @map("company_id") @db.Uuid
+  country      String?
+  countrySource String? @map("country_source")
+  language     String?
+  languageSource String? @map("language_source")
+  verification String   @default("unverified")
+  collectedAt  DateTime @map("collected_at") @db.Timestamptz(3)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, emailKey])
+  @@index([workspaceId, createdAt, id])
+  @@map("contacts")
+}
+
+model ProcessingRecord {
+  id               String    @id @default(uuid()) @db.Uuid
+  workspaceId      String    @map("workspace_id") @db.Uuid
+  contactId        String?   @map("contact_id") @db.Uuid
+  basis            String
+  origin           String
+  sourceId         String?   @map("source_id") @db.Uuid
+  collectedAt      DateTime  @map("collected_at") @db.Timestamptz(3)
+  recordedById     String    @map("recorded_by_id")
+  recordedAt       DateTime  @default(now()) @map("recorded_at") @db.Timestamptz(3)
+  contactDeletedAt DateTime? @map("contact_deleted_at") @db.Timestamptz(3)
+
+  @@index([workspaceId, contactId])
+  @@map("processing_records")
+}
+
+/// P04. Constraints and row-level security are in the migration.
+model EligibilityPolicy {
+  id                      String    @id @default(uuid()) @db.Uuid
+  workspaceId             String    @map("workspace_id") @db.Uuid
+  jurisdiction            String
+  channel                 String
+  version                 Int
+  permittedBases          String[]  @map("permitted_bases")
+  consentEvidenceRequired Boolean   @map("consent_evidence_required")
+  legalReviewer           String?   @map("legal_reviewer")
+  reviewedOn              DateTime? @map("reviewed_on") @db.Date
+  createdById             String    @map("created_by_id")
+  createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, jurisdiction, channel, version])
+  @@map("eligibility_policies")
+}
+
+model ConsentEvidence {
+  id               String    @id @default(uuid()) @db.Uuid
+  workspaceId      String    @map("workspace_id") @db.Uuid
+  contactId        String?   @map("contact_id") @db.Uuid
+  agreed           String
+  textVersion      String    @map("text_version")
+  agreedAt         DateTime  @map("agreed_at") @db.Timestamptz(3)
+  method           String
+  proofReference   String    @map("proof_reference")
+  recordedById     String    @map("recorded_by_id")
+  recordedAt       DateTime  @default(now()) @map("recorded_at") @db.Timestamptz(3)
+  contactDeletedAt DateTime? @map("contact_deleted_at") @db.Timestamptz(3)
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, contactId])
+  @@map("consent_evidence")
+}
+
+model ContactPermission {
+  id                String    @id @default(uuid()) @db.Uuid
+  workspaceId       String    @map("workspace_id") @db.Uuid
+  contactId         String?   @map("contact_id") @db.Uuid
+  channel           String
+  policyId          String    @map("policy_id") @db.Uuid
+  basis             String
+  consentEvidenceId String?   @map("consent_evidence_id") @db.Uuid
+  evidenceRefs      String[]  @default([]) @map("evidence_refs")
+  decidedById       String    @map("decided_by_id")
+  decidedAt         DateTime  @default(now()) @map("decided_at") @db.Timestamptz(3)
+  expiresAt         DateTime? @map("expires_at") @db.Timestamptz(3)
+  withdrawnAt       DateTime? @map("withdrawn_at") @db.Timestamptz(3)
+  withdrawnById     String?   @map("withdrawn_by_id")
+  voidedAt          DateTime? @map("voided_at") @db.Timestamptz(3)
+  contactDeletedAt  DateTime? @map("contact_deleted_at") @db.Timestamptz(3)
+
+  @@index([workspaceId, contactId])
+  @@map("contact_permissions")
+}
+
+model ContactList {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  name        String
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([workspaceId, id])
+  @@map("contact_lists")
+}
+
+model ListMember {
+  listId      String @map("list_id") @db.Uuid
+  contactId   String @map("contact_id") @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+
+  @@id([listId, contactId])
+  @@index([workspaceId, contactId])
+  @@map("list_members")
+}
+
+model PreviewRun {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  agentId     String   @map("agent_id") @db.Uuid
+  icpId       String   @map("icp_id") @db.Uuid
+  icpVersion  Int      @map("icp_version")
+  contactIds  String[] @map("contact_ids") @db.Uuid
+  createdById String   @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([workspaceId, id])
+  @@map("preview_runs")
+}
+
+model LeadFeedback {
+  previewId          String   @map("preview_id") @db.Uuid
+  contactId          String   @map("contact_id") @db.Uuid
+  workspaceId        String   @map("workspace_id") @db.Uuid
+  verdict            String
+  reason             String?
+  identityConfidence String?  @map("identity_confidence")
+  createdById        String   @map("created_by_id")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([previewId, contactId])
+  @@index([workspaceId, contactId])
+  @@map("lead_feedback")
+}
+
+model LeadReview {
+  contactId   String   @id @map("contact_id") @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  state       String
+  reason      String?
+  decidedById String   @map("decided_by_id")
+  decidedAt   DateTime @default(now()) @map("decided_at") @db.Timestamptz(3)
+
+  @@index([workspaceId])
+  @@map("lead_reviews")
+}
+
+model LeadQualification {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  contactId   String   @map("contact_id") @db.Uuid
+  icpId       String   @map("icp_id") @db.Uuid
+  icpVersion  Int      @map("icp_version")
+  taskId      String   @unique @map("task_id") @db.Uuid
+  claims      Json?
+  createdById String   @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([workspaceId, contactId])
+  @@map("lead_qualifications")
+}
+
+model Runner {
+  id           String    @id @default(uuid()) @db.Uuid
+  workspaceId  String    @map("workspace_id") @db.Uuid
+  name         String
+  lastSeenAt   DateTime? @map("last_seen_at") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokeReason String?   @map("revoke_reason")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("runners")
+}
+
+model RunnerAdapter {
+  id           String  @id @default(uuid()) @db.Uuid
+  workspaceId  String  @map("workspace_id") @db.Uuid
+  runnerId     String  @map("runner_id") @db.Uuid
+  adapterId    String  @map("adapter_id")
+  capabilities Json
+  cliVersion   String  @map("cli_version")
+  imageDigest  String  @map("image_digest")
+  gateEvidence String? @map("gate_evidence")
+  enabled      Boolean @default(false)
+  providerId   String? @map("provider_id") @db.Uuid
+
+  @@map("runner_adapters")
+}
+
+model RunnerPairingCode {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  codeHash    String   @unique @map("code_hash")
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(3)
+  createdById String   @map("created_by_id")
+
+  @@map("runner_pairing_codes")
+}
+
+model SuppressionEntry {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  kind        String
+  value       String?
+  hash        String
+  keyId       String   @map("key_id")
+  createdById String   @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([workspaceId, kind, hash])
+  @@index([workspaceId, createdAt, id])
+  @@map("suppression_entries")
+}
+
+/// SF-16: accepted webhook events, against replay.
+model WebhookEvent {
+  sourceId    String   @map("source_id") @db.Uuid
+  eventHash   String   @map("event_hash")
+  workspaceId String   @map("workspace_id") @db.Uuid
+  receivedAt  DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  @@id([sourceId, eventHash])
+  @@index([receivedAt])
+  @@map("webhook_events")
+}
+
+/// G15. Its constraints and time zone check are in the migration.
+model SendingWindow {
+  workspaceId String   @id @map("workspace_id") @db.Uuid
+  timezone    String
+  days        Int[]    @default([1, 2, 3, 4, 5])
+  opens       DateTime @default(dbgenerated("'09:00:00'::time without time zone")) @db.Time(6)
+  closes      DateTime @default(dbgenerated("'17:00:00'::time without time zone")) @db.Time(6)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("sending_windows")
+}

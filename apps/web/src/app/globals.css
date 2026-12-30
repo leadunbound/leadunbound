@@ -1,0 +1,112 @@
+@import 'tailwindcss';
+
+/* Design tokens: docs/DESIGN-SYSTEM.md. Change both places together. */
+:root {
+  --canvas: #f4f6f8;
+  --surface: #ffffff;
+  --fg: #17212b;
+  --muted: #52606d;
+  --line: #d5dee6;
+  --control: #748494;
+  --accent: #0f6e6e;
+  --on-accent: #ffffff;
+  --success: #1e6b3a;
+  --warning: #8a5300;
+  --danger: #b3261e;
+  --info: #1f5fa8;
+  --elevation: 0 1px 2px rgb(23 33 43 / 0.06), 0 4px 12px rgb(23 33 43 / 0.04);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --canvas: #0f151b;
+  --surface: #17202a;
+  --fg: #e6edf3;
+  --muted: #9fb0bf;
+  --line: #2c3a47;
+  --control: #677b8e;
+  --accent: #4fc3bd;
+  --on-accent: #07201f;
+  --success: #6ccb8b;
+  --warning: #f0b45a;
+  --danger: #ff8a80;
+  --info: #8ab8f0;
+  --elevation: 0 1px 2px rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-accent-soft: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  --shadow-card: var(--elevation);
+  --radius-control: 6px;
+  --radius-card: 10px;
+}
+
+body {
+  @apply bg-canvas text-fg antialiased;
+}
+
+@layer base {
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--accent);
+  }
+
+  /* Shown only after the person has tried: a field is not wrong before it is filled in. */
+  input:user-invalid,
+  select:user-invalid,
+  textarea:user-invalid {
+    border-color: var(--danger);
+  }
+
+  /* A focused field is scrolled clear of the wizard's buttons. */
+  html:has([data-wizard-footer]) {
+    scroll-padding-bottom: 9rem;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .link-text {
+    @apply inline-flex min-h-9 items-center gap-1 text-sm font-medium text-accent underline underline-offset-4;
+  }
+  .link-button {
+    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-control border border-control bg-surface px-3 py-1.5 text-sm font-medium hover:bg-canvas;
+  }
+  .link-primary {
+    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-control border border-accent bg-accent px-3 py-1.5 text-sm font-medium text-on-accent hover:brightness-110;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

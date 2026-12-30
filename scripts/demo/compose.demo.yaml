@@ -1,0 +1,27 @@
+# DEMO ONLY, on top of compose.yaml (scripts/demo/demo.sh sets this up). Adds a test mail server that delivers
+# nowhere and a stand-in for an AI provider. Every published port is bound to loopback.
+services:
+  api:
+    volumes: ["./scripts/demo/endpoints.json:/demo/endpoints.json:ro"]
+  worker:
+    volumes: ["./scripts/demo/endpoints.json:/demo/endpoints.json:ro"]
+    environment:
+      TEST_MAIL_HOST: mail
+      TEST_MAIL_USER: demo@example.test
+      TEST_MAIL_PASSWORD: test-only-mail
+  mail:
+    image: greenmail/standalone@sha256:d556b8c7df01ba04a0e0f67dacab2c5f75a61207a51774e0654c179b83a671e1
+    restart: unless-stopped
+    environment:
+      GREENMAIL_OPTS: "-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled"
+    ports: ["127.0.0.1:3331:3025", "127.0.0.1:3332:8080"]
+  ai-stub:
+    image: ${OSP_IMAGE}
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    command: ["node", "/demo/ai-stub.mjs"]
+    volumes: ["./scripts/demo/ai-stub.mjs:/demo/ai-stub.mjs:ro"]
+    networks:
+      default:
+        ipv4_address: 172.31.247.3

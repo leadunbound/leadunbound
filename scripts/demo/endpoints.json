@@ -1,0 +1,1 @@
+{"endpoints": {"demo-ai": {"kind": "openai_compatible", "url": "http://ai-stub:8089/v1", "location": "local", "addresses": ["172.31.247.3"]}}}

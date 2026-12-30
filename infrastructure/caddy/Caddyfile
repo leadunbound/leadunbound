@@ -1,0 +1,13 @@
+# Edge proxy (ADR-023). With no trusted_proxies configured Caddy discards any
+# client-supplied X-Forwarded-For and writes the address of the connecting peer.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+import routes
+
+:8080 {
+	import app
+}

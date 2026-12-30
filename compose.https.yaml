@@ -1,0 +1,19 @@
+# G1: a networked installation. docker compose -f compose.yaml -f compose.https.yaml up -d (docs/HTTPS.md).
+services:
+  edge:
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?set SITE_DOMAIN to the host name of this installation}
+      # Empty: a public certificate is requested for SITE_DOMAIN. "tls internal": Caddy's own authority.
+      TLS_DIRECTIVE: ${TLS_DIRECTIVE:-}
+    volumes: !override
+      - ./infrastructure/caddy/Caddyfile.https:/etc/caddy/Caddyfile:ro
+      - ./infrastructure/caddy/routes:/etc/caddy/routes:ro
+      # Certificates and their keys survive a restart.
+      - caddy-data:/data
+    tmpfs: !override ["/config"]
+    ports: !override
+      - "${HTTPS_BIND:-0.0.0.0}:${HTTPS_PORT:-443}:443"
+      - "${HTTPS_BIND:-0.0.0.0}:${HTTP_PORT:-80}:80"
+
+volumes:
+  caddy-data:

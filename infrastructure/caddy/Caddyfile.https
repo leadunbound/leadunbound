@@ -1,0 +1,21 @@
+# G1: TLS ends at the edge (docs/HTTPS.md). Used with compose.https.yaml. Caddy redirects HTTP to HTTPS itself.
+{
+	admin off
+	persist_config off
+}
+
+import routes
+
+{$SITE_DOMAIN} {
+	{$TLS_DIRECTIVE}
+	header Strict-Transport-Security "max-age=31536000"
+	import app
+}
+
+# Inside the container only, for the health check.
+:8080 {
+	handle /healthz {
+		reverse_proxy web:3000
+	}
+	respond 404
+}

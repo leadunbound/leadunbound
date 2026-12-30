@@ -1,0 +1,45 @@
+{
+  "name": "@osp/database",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./purge-workspace": {
+      "types": "./dist/purge-workspace.d.ts",
+      "default": "./dist/purge-workspace.js"
+    },
+    "./recover-owner": {
+      "types": "./dist/recover-owner.d.ts",
+      "default": "./dist/recover-owner.js"
+    },
+    "./restore": {
+      "types": "./dist/restore.d.ts",
+      "default": "./dist/restore.js"
+    },
+    "./provision": {
+      "types": "./dist/provision.d.ts",
+      "default": "./dist/provision.js"
+    }
+  },
+  "scripts": {
+    "db:generate": "prisma generate",
+    "build": "prisma generate && tsc -p tsconfig.json",
+    "db:provision": "node dist/provision.js",
+    "db:migrate": "prisma migrate deploy"
+  },
+  "dependencies": {
+    "@osp/shared": "workspace:*",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "prisma": "7.10.1"
+  }
+}

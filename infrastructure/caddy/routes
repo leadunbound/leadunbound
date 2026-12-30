@@ -1,0 +1,27 @@
+# What the edge serves, the same over HTTP on loopback and over HTTPS (Caddyfile.https).
+(app) {
+	# A CSV import is the one large request: a 5 MiB file as base64 (SF-14).
+	@csv path_regexp ^/api/v1/workspaces/[^/]+/contacts/import$
+	@rest not path_regexp ^/api/v1/workspaces/[^/]+/contacts/import$
+	request_body @csv {
+		max_size 8MB
+	}
+	request_body @rest {
+		max_size 1MB
+	}
+	@optout {
+		method GET HEAD
+		path /unsubscribe/*
+	}
+	handle @optout {
+		rewrite * /api/v1{uri}
+		reverse_proxy api:3001
+	}
+	handle /api/* {
+		header X-Content-Type-Options nosniff
+		reverse_proxy api:3001
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

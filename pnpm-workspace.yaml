@@ -1,0 +1,20 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+minimumReleaseAgeExclude:
+  - bullmq@6.9.1
+saveExact: true
+allowBuilds:
+  "@prisma/engines": true
+  prisma: true
+  msgpackr-extract: false
+  esbuild: true
+  sharp: true
+# Security patches for advisories GHSA-7589-6fvf-x4pw and GHSA-f763-mv98-7rv9 (transitive via prisma).
+overrides:
+  effect: 3.22.6
+  mysql2: 3.27.0
+  "@prisma/studio-core>elkjs": "-"
+  "@prisma/client>prisma": "-"
+  "better-auth>prisma": "-"
+  "@better-auth/prisma-adapter>prisma": "-"

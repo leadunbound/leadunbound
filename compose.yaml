@@ -1,0 +1,196 @@
+name: open-sales-platform
+
+x-app: &app
+  image: ${OSP_IMAGE:-open-sales-platform:local}
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+
+services:
+  postgres:
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: osp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run node scripts/init-env.mjs}
+    volumes: ["postgres-data:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d osp -h 127.0.0.1"]
+      interval: 2s
+      retries: 60
+
+  valkey:
+    image: valkey/valkey:9-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
+    restart: unless-stopped
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:?}
+    command: ["sh", "-c", 'exec valkey-server --appendonly yes --maxmemory-policy noeviction --requirepass "$$VALKEY_PASSWORD"']
+    volumes: ["valkey-data:/data"]
+    healthcheck:
+      test: ["CMD-SHELL", 'valkey-cli -a "$$VALKEY_PASSWORD" --no-auth-warning ping | grep -q PONG']
+      interval: 2s
+      retries: 60
+
+  # One-shot. The only holder of the administrator credential, read from a file so no container setting shows it (G10).
+  provision:
+    <<: *app
+    image: ${OSP_MIGRATE_IMAGE:-open-sales-platform-migrate:local}
+    build: { context: ., target: migrate }
+    restart: "no"
+    command: ["node", "packages/database/dist/provision.js"]
+    environment:
+      ADMIN_DATABASE_URL: postgresql://postgres@postgres:5432/osp
+      ADMIN_DATABASE_PASSWORD_FILE: /run/secrets/postgres_admin
+      MIGRATION_DATABASE_URL: postgresql://osp_migrator:${MIGRATION_DB_PASSWORD:?}@postgres:5432/osp
+      DATABASE_URL: postgresql://osp_app:${APP_DB_PASSWORD:?}@postgres:5432/osp
+      WORKER_DATABASE_URL: postgresql://osp_worker:${WORKER_DB_PASSWORD:?}@postgres:5432/osp
+    secrets: ["postgres_admin"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # One-shot. Prisma gets the migration role only.
+  migrate:
+    <<: *app
+    image: ${OSP_MIGRATE_IMAGE:-open-sales-platform-migrate:local}
+    build: { context: ., target: migrate }
+    restart: "no"
+    command: ["sh", "-c", "cd packages/database && exec node_modules/.bin/prisma migrate deploy"]
+    environment:
+      MIGRATION_DATABASE_URL: postgresql://osp_migrator:${MIGRATION_DB_PASSWORD:?}@postgres:5432/osp
+    depends_on:
+      provision: { condition: service_completed_successfully }
+
+  api:
+    <<: *app
+    build: { context: ., target: runtime }
+    command: ["node", "apps/api/dist/main.js"]
+    environment:
+      DATABASE_URL: postgresql://osp_app:${APP_DB_PASSWORD}@postgres:5432/osp
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+      APP_URL: ${APP_URL:?}
+      API_HOST: 0.0.0.0
+      # R-39: the restore marker lives here, outside the database.
+      VALKEY_URL: redis://:${VALKEY_PASSWORD}@valkey:6379
+      # Only the edge proxy may say who the client is.
+      TRUSTED_PROXIES: ${EDGE_IP:-172.31.250.2}
+      CREDENTIALS_PUBLIC_KEY: ${CREDENTIALS_PUBLIC_KEY:-}
+      # Keys the blocklist hashes (docs/CREDENTIAL-KEYS.md). Only the API has it.
+      SUPPRESSION_HASH_KEY: ${SUPPRESSION_HASH_KEY:-}
+      # Derives webhook secrets (docs/CREDENTIAL-KEYS.md). Only the API has it.
+      WEBHOOK_SIGNING_KEY: ${WEBHOOK_SIGNING_KEY:-}
+      AI_ENDPOINTS_FILE: ${AI_ENDPOINTS_FILE:-}
+      # Live TED requests. Off unless exactly `true`; the API and the worker must agree.
+      TED_LIVE_ENABLED: ${TED_LIVE_ENABLED:-false}
+      OUTBOUND_WEBHOOKS_ENABLED: ${OUTBOUND_WEBHOOKS_ENABLED:-false}
+      ENRICHMENT_LIVE_ENABLED: ${ENRICHMENT_LIVE_ENABLED:-false}
+      ENRICHMENT_DAILY_LIMIT: ${ENRICHMENT_DAILY_LIMIT:-20}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/v1/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      retries: 40
+
+  worker:
+    <<: *app
+    command: ["node", "apps/worker/dist/main.js"]
+    environment:
+      WORKER_DATABASE_URL: postgresql://osp_worker:${WORKER_DB_PASSWORD}@postgres:5432/osp
+      VALKEY_URL: redis://:${VALKEY_PASSWORD}@valkey:6379
+      # Only the worker decrypts provider keys.
+      CREDENTIALS_PRIVATE_KEY: ${CREDENTIALS_PRIVATE_KEY:-}
+      # Path inside the container of the operator's endpoint file, if one is mounted.
+      AI_ENDPOINTS_FILE: ${AI_ENDPOINTS_FILE:-}
+      TED_LIVE_ENABLED: ${TED_LIVE_ENABLED:-false}
+      # P06: a local test mailbox only. A public address is refused; no real mail can be sent.
+      TEST_MAIL_HOST: ${TEST_MAIL_HOST:-}
+      TEST_MAIL_SMTP_PORT: ${TEST_MAIL_SMTP_PORT:-3025}
+      TEST_MAIL_IMAP_PORT: ${TEST_MAIL_IMAP_PORT:-3143}
+      TEST_MAIL_USER: ${TEST_MAIL_USER:-}
+      TEST_MAIL_PASSWORD: ${TEST_MAIL_PASSWORD:-}
+      # The campaign mailbox over TLS (docs/EMAIL.md). Off unless exactly `true`; a public server needs the second
+      # switch as well. Recipients stay limited to the synthetic allow-list.
+      CAMPAIGN_MAIL_ENABLED: ${CAMPAIGN_MAIL_ENABLED:-false}
+      MAILBOX_EXTERNAL_ENABLED: ${MAILBOX_EXTERNAL_ENABLED:-false}
+      CAMPAIGN_SMTP_HOST: ${CAMPAIGN_SMTP_HOST:-}
+      CAMPAIGN_SMTP_PORT: ${CAMPAIGN_SMTP_PORT:-}
+      CAMPAIGN_SMTP_TLS: ${CAMPAIGN_SMTP_TLS:-}
+      CAMPAIGN_IMAP_HOST: ${CAMPAIGN_IMAP_HOST:-}
+      CAMPAIGN_IMAP_PORT: ${CAMPAIGN_IMAP_PORT:-}
+      CAMPAIGN_IMAP_TLS: ${CAMPAIGN_IMAP_TLS:-}
+      CAMPAIGN_MAIL_USER: ${CAMPAIGN_MAIL_USER:-}
+      CAMPAIGN_MAIL_PASSWORD: ${CAMPAIGN_MAIL_PASSWORD:-}
+      CAMPAIGN_MAIL_FROM: ${CAMPAIGN_MAIL_FROM:-}
+      CAMPAIGN_MAIL_AUTHSERV_ID: ${CAMPAIGN_MAIL_AUTHSERV_ID:-}
+      CAMPAIGN_MAIL_CA_FILE: ${CAMPAIGN_MAIL_CA_FILE:-}
+      # Account mail (reset, verification) through the operator's SMTP server, over TLS. Off unless exactly `true`
+      # (docs/EMAIL.md). Campaigns never use it.
+      SYSTEM_MAIL_ENABLED: ${SYSTEM_MAIL_ENABLED:-false}
+      SYSTEM_MAIL_HOST: ${SYSTEM_MAIL_HOST:-}
+      SYSTEM_MAIL_PORT: ${SYSTEM_MAIL_PORT:-}
+      SYSTEM_MAIL_TLS: ${SYSTEM_MAIL_TLS:-}
+      SYSTEM_MAIL_USER: ${SYSTEM_MAIL_USER:-}
+      SYSTEM_MAIL_PASSWORD: ${SYSTEM_MAIL_PASSWORD:-}
+      SYSTEM_MAIL_FROM: ${SYSTEM_MAIL_FROM:-}
+      SYSTEM_MAIL_CA_FILE: ${SYSTEM_MAIL_CA_FILE:-}
+      APP_URL: ${APP_URL:?}
+      # P06: signed outgoing webhooks, off unless the operator sets this to true.
+      OUTBOUND_WEBHOOKS_ENABLED: ${OUTBOUND_WEBHOOKS_ENABLED:-false}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      retries: 40
+
+  web:
+    <<: *app
+    working_dir: /app/apps/web
+    command: ["node_modules/.bin/next", "start", "-H", "0.0.0.0", "-p", "3000"]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      retries: 40
+
+  # The only published port. Routes /api to the API and everything else to the web app.
+  edge:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    # The image's binary carries this file capability and cannot start without it.
+    cap_add: ["NET_BIND_SERVICE"]
+    read_only: true
+    tmpfs: ["/data", "/config"]
+    volumes: ["./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile:ro", "./infrastructure/caddy/routes:/etc/caddy/routes:ro"]
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:8080"]
+    networks:
+      default:
+        ipv4_address: ${EDGE_IP:-172.31.250.2}
+    depends_on:
+      web: { condition: service_healthy }
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 3s
+      retries: 40
+
+networks:
+  default:
+    ipam:
+      config:
+        # Dynamic addresses come from the upper half, so the edge address stays free.
+        - subnet: ${OSP_SUBNET:-172.31.250.0/24}
+          ip_range: ${OSP_IP_RANGE:-172.31.250.128/25}
+
+secrets:
+  postgres_admin:
+    environment: POSTGRES_PASSWORD
+
+volumes:
+  postgres-data:
+  valkey-data:

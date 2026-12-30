@@ -1,0 +1,29 @@
+node_modules/
+dist/
+.next/
+next-env.d.ts
+packages/database/src/generated/
+.env
+.env.*
+!.env.example
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.DS_Store
+release/
+
+# Secrets, backups and local records that must never be committed.
+*.pem
+*.key
+*.dump
+*.bak
+*.log
+ledger-*.json*
+credential-keys.new
+DEMO-LOGIN.txt
+# Editor and coding-agent state.
+.vscode/
+.idea/
+.claude/
+.agents/

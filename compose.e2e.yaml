@@ -1,0 +1,23 @@
+# Disposable browser tests only. A container restart loses its test data.
+# Keep WAL and AOF enabled, without competing for the host's disk flush queue.
+services:
+  postgres:
+    volumes: !override
+      - type: tmpfs
+        target: /var/lib/postgresql
+  valkey:
+    volumes: !override
+      - type: tmpfs
+        target: /data
+  # P06: the browser journey sends and receives through a real SMTP and IMAP server inside the stack.
+  worker:
+    environment:
+      TEST_MAIL_HOST: mail
+      TEST_MAIL_USER: demo@example.test
+      TEST_MAIL_PASSWORD: test-only-mail
+  # A local test mail server (SMTP and IMAP). Test stacks only; it delivers nowhere.
+  mail:
+    image: greenmail/standalone@sha256:d556b8c7df01ba04a0e0f67dacab2c5f75a61207a51774e0654c179b83a671e1
+    environment:
+      GREENMAIL_OPTS: "-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled"
+    ports: ["127.0.0.1:${TEST_MAIL_PORT:-3399}:3025"]
