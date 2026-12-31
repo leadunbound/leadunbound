@@ -3,7 +3,7 @@ name: Change request
 about: Propose a change to the product
 labels: enhancement
 ---
-The project is under a **feature freeze**: requests are recorded and are not scheduled until a maintainer approves them.
+Requests are recorded and are not scheduled until a maintainer approves them and they are on the [roadmap](../../ROADMAP.md).
 
 **Problem** (who has it, and when)
 

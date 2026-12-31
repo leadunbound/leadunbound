@@ -32,6 +32,8 @@ Developers and technical operators who want to evaluate or help build sales tool
 | Planned | Claude Code, Codex and Grok CLI adapters; managed hosting ([roadmap](ROADMAP.md)) |
 | Outstanding before production | [Release gates](docs/RELEASE-GATES.md) and [known limitations](docs/KNOWN-LIMITATIONS.md) |
 
+It does not yet find businesses or contacts by itself: companies arrive as signals, by hand or by CSV ([roadmap](ROADMAP.md)).
+
 ## Data ownership and privacy
 You run the whole stack. Data stays in your own PostgreSQL database, there is no telemetry, and nothing leaves unless you configure a destination ([privacy notes](docs/PRIVACY.md)). Self-hosting does not by itself make processing lawful: you are the controller of what your installation holds.
 

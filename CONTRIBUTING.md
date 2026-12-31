@@ -1,6 +1,6 @@
 # Contributing to LeadUnbound
 
-LeadUnbound is an experimental alpha under a feature freeze. Open an issue before writing code: new features are not being accepted at present. [Code of conduct](CODE_OF_CONDUCT.md).
+LeadUnbound is an experimental alpha. Open an issue before writing code: new features are accepted only where the [roadmap](ROADMAP.md) calls for them. [Code of conduct](CODE_OF_CONDUCT.md).
 
 Licence: [AGPL-3.0-only](LICENSE). Contributions are accepted under the same licence. No copyright assignment is required.
 
