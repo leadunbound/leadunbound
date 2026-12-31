@@ -40,13 +40,15 @@ const robots = (text: string) => html(text, 'text/plain');
 async function web(routes: Record<string, Route>) {
   const seen: { url: string; headers: IncomingHttpHeaders }[] = [];
   const dialled: { address: string; port: number }[] = [];
+  // A Map, so that a requested address can only name a route given here and never an inherited property.
+  const table = new Map(Object.entries(routes));
   const handler: RequestListener = (request, response) => {
     const url = `${request.headers.host}${request.url}`;
     seen.push({ url, headers: request.headers });
-    const route = routes[url];
+    const route = table.get(url);
     if (route === undefined) return void response.writeHead(404).end();
     if (typeof route === 'string') response.writeHead(200, { 'content-type': 'text/html' }).end(route);
-    else route(response);
+    else if (typeof route === 'function') route(response);
   };
   const port = await listen(createServer(handler));
   const options = (more: Partial<FetchOptions> = {}): FetchOptions => ({

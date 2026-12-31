@@ -293,6 +293,12 @@ export function campaignMailConfig(env: Record<string, string | undefined>): Cam
 
 export type Resolve = (host: string) => Promise<Array<{ address: string; family: number }>>;
 
+/** The name in `Name <address>`, or the whole value when it carries no address. */
+export function senderName(from: string): string {
+  const at = from.indexOf('<');
+  return at < 0 ? from : from.slice(0, at).trimEnd();
+}
+
 /** The operator's campaign mailbox, over TLS with a verified certificate or not at all. */
 export function secureServer(config: CampaignMailConfig, resolve: Resolve = (host) => lookup(host, { all: true, verbatim: true })): Transport {
   const allowed = config.external ? ['loopback', 'private', 'public'] : ['loopback', 'private'];
@@ -317,7 +323,7 @@ export function secureServer(config: CampaignMailConfig, resolve: Resolve = (hos
         const { 'Message-ID': messageId, ...headers } = message.headers;
         const sent = await transport.sendMail({
           // The mailbox's own address: it may send as no other.
-          from: { name: message.from.replace(/\s*<.*$/, ''), address: config.from }, to: message.to,
+          from: { name: senderName(message.from), address: config.from }, to: message.to,
           subject: message.subject, text: message.body, messageId, headers,
           envelope: { from: config.from, to: [message.to, config.from] },
         });
