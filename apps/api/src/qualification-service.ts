@@ -16,8 +16,9 @@ import { audit, withManager } from './tenant-actions.js';
 
 const input = z.strictObject({ icpId: z.uuid() });
 const SIGNALS_SENT = 10;
-const ADDRESS = /[^\s@<>(),;:"\\[\]]+@[^\s@<>(),;:"\\[\]]+/gu;
-const DOMAIN = /\b(?:https?:\/\/)?(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?:\/\S*)?/giu;
+// Both look behind, so that a match is tried once where a run begins and the time stays in proportion to the text.
+const ADDRESS = /(?<![^\s@<>(),;:"\\[\]])[^\s@<>(),;:"\\[\]]+@[^\s@<>(),;:"\\[\]]+/gu;
+const DOMAIN = /(?<![\p{L}\p{N}-]|[\p{L}\p{N}-]\.)(?:https?:\/\/)?(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?:\/\S*)?/giu;
 
 /**
  * Free text from a source may name the person or the company. Addresses, domains and the names on record are taken
