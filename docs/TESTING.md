@@ -39,3 +39,11 @@ unset COMPOSE_FILE COMPOSE_PROJECT_NAME E2E_SETUP_TOKEN
 ```
 
 `E2E_BASE_URL` overrides `http://localhost:3000`. Browser screenshots are written to `test-results/screenshots`. The edge rate-limit check is in the CI workflow (`scripts/check-edge-rate-limit.mjs`). Live provider, mailbox and source tests are not part of any of these; never substitute a fixture test for one.
+
+## Intermittent browser failures
+Record each one here. Do not rerun CI until it passes without recording why it failed. CI keeps `test-results` of a failed run for 14 days.
+
+| Seen | Test | What happened | State |
+|---|---|---|---|
+| 2026-12-31, CI, `65657a5` | `7-signals`, the feed | Reached the 180 s limit inside the theme helper, waiting for a CSS transition to end. The test usually takes under 20 s | Helper now finishes transitions instead of waiting. Why the transition never ended is not known |
+| 2026-12-31, CI, `65657a5` | `9-zzzzz-account`, reset request | The confirmation did not appear within 5 s | Open. Cause not known and no page state was kept |
