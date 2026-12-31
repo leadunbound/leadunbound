@@ -1,6 +1,6 @@
 # Discovery: testing and acceptance
 
-Proposal under CR-006. Thresholds marked *proposed* need the owner's decision; M0 measurements may change them.
+Under CR-006. Thresholds are the owner's (2026-12-31) unless marked *proposed*.
 
 ## Automated, with fixtures and fake servers
 | Level | Covers |
@@ -14,25 +14,45 @@ Proposal under CR-006. Thresholds marked *proposed* need the owner's decision; M
 
 CI makes no outside request and uses no real company or person. Existing tests stay, and none is weakened to pass.
 
-## The acceptance run (M7)
-The beta is accepted only by a real end-to-end run. It needs the owner's approval for real public company data and runs on the operator's own installation, not in CI.
+## Definitions
+| Term | Meaning |
+|---|---|
+| Relevance | Share of a checked sample that is a real business in the requested industry **and** location. It is precision, not coverage |
+| Coverage | Which parts of the area have results, and how many. Recall is reported only against a named, appropriate reference dataset, never otherwise |
+| Duplicate rate | Share of results that are the same business as another result |
+| Website availability | Share with a website, and share of those that respond and belong to the business |
+| Stale | Closed, moved or renamed when checked |
 
-1. Fresh installation. Import the dataset extract and enable a verified model. No company is imported or typed in by hand.
-2. A person who did not build the feature states an industry, a location and an ICP.
-3. LeadUnbound finds companies, resolves duplicates, reads permitted pages, qualifies and scores them.
-4. The person reviews and exports.
+## Coverage benchmark (M1)
+Cyprus; hotels, resorts and other accommodation. Company-level public information only, from sources whose terms were read and dated. No restricted platforms, no outreach, no paid credits. The collected records are kept locally and not published; the report gives totals, method and dataset release, so another person can reproduce it.
+
+Report per candidate provider: unique businesses; relevance; duplicate rate; website availability; missing fields; stale records; spread by district; original source of every record; licence, attribution and redistribution terms; cost.
+
+**Sample:** 100 records per provider (all if fewer), drawn at random with a recorded seed, checked against the business's own site or an authoritative register. Each judgement records the evidence used. Unverifiable records count as not relevant and are also reported apart. State the confidence interval (*proposed*: 95%, Wilson).
+
+## Prototype acceptance (M4)
+| Criterion | Threshold |
+|---|---|
+| Unique real businesses discovered with no manual import | At least 50 |
+| Relevance on the sample | At least 70% |
+| Results with their original source recorded | 100% |
+| Duplicate rate, website availability, missing fields, stale records, geographic coverage | Measured and reported |
+| Representative sample checked against authoritative or company-controlled sources | Done |
+
+## Beta acceptance run (M7)
+A real run on the operator's own installation, not in CI, by a person who did not build the feature: fresh install, import the dataset, enable a verified model, state industry, location and ICP, then review and export. No company is imported or typed by hand.
 
 | Criterion | Threshold |
 |---|---|
-| Companies new to the workspace | At least 50 (*proposed*) |
-| In the requested industry and location, checked by hand on a sample of 50 | At least 70% (*proposed*) |
-| Website belongs to the company, same sample | At least 85% (*proposed*) |
-| Duplicates in the export | At most 3% (*proposed*) |
-| AI claims citing stored evidence that supports them, on a sample | 100% cite; at least 90% supported (*proposed*) |
+| Unique new businesses | At least 50 |
+| Relevance, sampled as above | At least 85% |
+| Website belongs to the business | At least 85% (*proposed*) |
+| Duplicate rate | At most 3% (*proposed*) |
+| AI claims citing stored evidence | 100% cite; at least 90% supported on a sample (*proposed*) |
 | Facts and channels without source and date | None |
 | Named people or personal addresses stored | None |
 | Requests to sources that are not enabled | None |
 | Run survives a worker restart without repeats | Yes |
 | Export opens with attribution | Yes |
 
-Record the dataset release, model, duration, request and token counts and cost. Keep the sample judgements privately; publish only totals. A failed threshold is reported as failed, with the figures. No message is sent to anyone.
+Record dataset release, model, duration, request and token counts and cost. A failed threshold is reported as failed, with the figures. No message is sent to anyone.

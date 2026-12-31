@@ -1,6 +1,6 @@
 # Autonomous discovery: proposed architecture
 
-Proposal under CR-006. Nothing here is built. It extends the existing [architecture](../ARCHITECTURE.md): same API, worker, queue, database isolation and AI gateway.
+Under CR-006. Nothing here is built. It extends the existing [architecture](../ARCHITECTURE.md): same API, worker, queue, database isolation and AI gateway.
 
 ## Flow
 ```
@@ -51,7 +51,7 @@ Discovery, research, each online provider and each AI destination are off until 
 ## Choices for the owner
 | Choice | Proposal |
 |---|---|
-| Primary data source | Local extract of an openly licensed places dataset, confirmed by M0 |
+| Primary data source | Local extract of an openly licensed places dataset, confirmed by M1 |
 | Reference tables shared by workspaces | Yes: public data only, no workspace writes, searches stay per workspace |
 | Company before contact as the unit of a lead | Yes |
-| New dependency for reading bulk files | Decide in M0 after comparing options |
+| New dependency for reading bulk files | Decide in M2 after comparing options |

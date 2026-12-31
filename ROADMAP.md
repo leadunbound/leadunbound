@@ -1,6 +1,6 @@
 # Roadmap
 
-This is the single development roadmap for LeadUnbound. **Proposed revision for CR-006, awaiting owner approval. No new product feature is built before that approval.** No dates are promised. LeadUnbound stays an experimental alpha.
+This is the single development roadmap for LeadUnbound, including CR-006, approved by the owner on 2026-12-31. No dates are promised. LeadUnbound stays an experimental alpha.
 
 ## Product
 An open-source, self-hosted AI sales intelligence platform. Infrastructure, data, models and costs stay under the operator's control, and a person approves what leaves it.
@@ -45,7 +45,7 @@ P01 ─ P02A ─ P03 ─┬─ P04 ─ P05 ─ P06 ─ P07
                   └─ P03A ─ P03B ─┬─ discovery beta
                                   └─ P03C ─ person-level outreach
 ```
-- P03A needs a company-level lead (M1): score, review and qualification exist only for contacts today.
+- P03A needs a company-level lead (M3): score, review and qualification exist only for contacts today.
 - P03B needs one AI provider or local model verified live.
 - P03C needs P03B, a privacy review (G9) and approved retention for people.
 - Real email to prospects needs P03C or lawful imported contacts, and gates G2, G4, G6, G9 and G12.
@@ -53,21 +53,23 @@ P01 ─ P02A ─ P03 ─┬─ P04 ─ P05 ─ P06 ─ P07
 - P07 stays open in parallel. The discovery beta does not close it and is not a production release.
 
 ## Milestones, in order
+Each is delivered as small, separately reviewable pull requests with their own acceptance criteria.
+
 | # | Milestone | Exit criteria |
 |---|---|---|
-| M0 | Approve scope; measure data coverage for one chosen region and industry | Owner approves this roadmap and, separately, the use of real public company data. Coverage and error rates recorded; primary provider confirmed or changed |
-| M1 | Company-level leads | A company can be scored, reviewed, qualified and exported with no contact. Contact eligibility and send rules unchanged and their tests still pass |
-| M2 | P03A: provider interface, first provider, discovery runs, screens | On fixtures: industry, area and ICP produce new companies with source and date; a stopped run resumes without duplicates; switch off means no outside request |
-| M3 | P03A: identity resolution | Fixture set of duplicates and near-duplicates meets the agreed rates; weak matches wait for a person; an exclusion or blocklist entry removes a candidate |
-| M4 | P03B: research and enrichment | Permitted pages read through the existing safe fetch with robots rules; every stored fact has URL, time and excerpt; budgets stop a run; personal details are not kept |
-| M5 | P03B: AI qualification of companies | Every claim cites stored evidence or is marked inferred, missing or contradictory; one model verified live; works with AI off |
-| M6 | Saved searches and schedules | A saved search reruns, reports only new or changed companies and respects daily limits |
-| M7 | **Discovery beta acceptance** | The [acceptance run](docs/roadmap/ACCEPTANCE.md) passes and the owner signs it off |
-| M8 | LinkedIn manual tasks | A person records a task, copies a prepared message, sends it themselves and records the outcome. No connection to LinkedIn |
+| M0 | Publish this roadmap | On the default branch |
+| M1 | Coverage benchmark: Cyprus, hotels and accommodation | The [benchmark](docs/roadmap/ACCEPTANCE.md#coverage-benchmark-m1) is run and reported. Not product code |
+| M2 | Select the first provider | Decision recorded with the benchmark's evidence; reported to the owner before production provider code |
+| M3 | Company-level leads | A company is a first-class lead: scored, reviewed, qualified and exported with no contact or placeholder address. Contact eligibility and send rules unchanged and their tests still pass |
+| M4 | P03A: first autonomous discovery workflow | Provider interface, discovery runs, identity resolution and screens. Industry, area and ICP produce new companies with source and date; a stopped run resumes without duplicates; switch off means no outside request. **Prototype acceptance** |
+| M5 | P03B: enrichment, qualification, export | Permitted pages read through the existing safe fetch with robots rules; every stored fact has URL, time and excerpt; every AI claim cites evidence or is marked; one model verified live; budgets stop a run |
+| M6 | Saved searches and schedules | A saved search reruns and reports only new or changed companies within daily limits |
+| M7 | **Discovery beta acceptance** | The [end-to-end run](docs/roadmap/ACCEPTANCE.md#beta-acceptance-run-m7) passes with at least 85% relevance and the owner signs it off |
+| M8 | LinkedIn manual tasks | A person copies a prepared message, sends it themselves and records the outcome. No connection to LinkedIn |
 | M9 | P03C: contact discovery and verification | Published business contacts with source and verification state; erasure, objection and retention tested; privacy review done |
-| M10 | Real email outreach | The open release gates are closed; human approval unchanged |
+| M10 | Real email outreach | Open release gates closed; human approval unchanged |
 
-M8 may move ahead of M7 without blocking it. P07 acceptance items (usability check, accessibility audit, real permitted signal) are best done with M7.
+Benchmark and product stay independent of country and industry: Cyprus hotels is the first test case, not a built-in assumption. P07 acceptance items are best done with M7.
 
 ## Carried forward
 Claude Code, Codex and Grok adapters; opt-in AI fallback; database-verified user context (CR-005); read-only MCP server; CRM connectors; assistant; lookalike search; automation builder.
@@ -79,4 +81,4 @@ Unauthorized scraping; automated LinkedIn connection requests or messages; autom
 [Traceability](docs/roadmap/TRACEABILITY.md) · [Discovery architecture](docs/roadmap/ARCHITECTURE.md) · [Providers](docs/roadmap/PROVIDERS.md) · [Screens and workflows](docs/roadmap/WORKFLOWS.md) · [Security and privacy](docs/roadmap/SECURITY-PRIVACY.md) · [Testing and acceptance](docs/roadmap/ACCEPTANCE.md)
 
 ## Change record
-**CR-006** (proposed): target-based discovery is in scope; signal-based discovery is kept; LinkedIn is an approved later channel through manual tasks and prepared messages only; the discovery beta covers companies and published professional business contact details, with people in P03C; P08 stays postponed. It replaces the earlier exclusion of manual outreach tasks and the post-MVP placing of a LinkedIn channel; email stays the first channel.
+**CR-006** (approved 2026-12-31): target-based discovery is in scope; signal-based discovery is kept; LinkedIn is an approved later channel through manual tasks and prepared messages only; the discovery beta covers companies and published professional business contact details, with people in P03C; P08 stays postponed. It replaces the earlier exclusion of manual outreach tasks and the post-MVP placing of a LinkedIn channel; email stays the first channel. Commercial APIs are optional and need explicit configuration and an approved budget. The feature freeze ends when the security fixes are on the default branch.

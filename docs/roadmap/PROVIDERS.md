@@ -33,7 +33,9 @@ Read on 2026-12-31. Terms and prices change, and this is not legal advice: a per
 TED public tenders and publisher RSS feeds have adapters, off, and need a dated terms and privacy review. A signed webhook takes first-party events.
 
 ## Recommendation
-1. **Primary:** Overture Places as a local extract: permissive, storable, no per-query cost, no search leaves the server. M0 must show it covers the chosen market well enough; if not, add Foursquare OS Places.
+A candidate order for the M1 benchmark, not an architectural commitment.
+
+1. **Primary:** Overture Places as a local extract: permissive, storable, no per-query cost, no search leaves the server. M1 compares it with an OpenStreetMap extract and, if access is approved, Foursquare OS Places.
 2. **Optional:** an OpenStreetMap extract, kept in separate tables so its share-alike terms do not spread.
 3. **Website finding, optional:** self-hosted SearXNG, off by default, only for companies without a website.
 4. **Identity:** GLEIF and Companies House where they apply.
