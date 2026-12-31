@@ -46,4 +46,4 @@ Record each one here. Do not rerun CI until it passes without recording why it f
 | Seen | Test | What happened | State |
 |---|---|---|---|
 | 2026-12-31, CI, `65657a5` | `7-signals`, the feed | Reached the 180 s limit inside the theme helper, waiting for a CSS transition to end. The test usually takes under 20 s | Helper now finishes transitions instead of waiting. Why the transition never ended is not known |
-| 2026-12-31, CI, `65657a5` | `9-zzzzz-account`, reset request | The confirmation did not appear within 5 s | Open. Cause not known and no page state was kept |
+| 2026-12-31, CI, `65657a5` | `9-zzzzz-account`, reset request | The confirmation did not appear within 5 s. Seen twice | Fixed: the click could land before the page's scripts had run, so the browser sent the form itself. Forms now wait |

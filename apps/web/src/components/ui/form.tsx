@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type FormEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { useId, useState, useSyncExternalStore, type FormEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Button } from './button';
 import { InlineError } from './states';
 
@@ -72,6 +72,8 @@ export function Choice({ label, hint, children, ...props }: { label: string; hin
   );
 }
 
+const never = () => () => {};
+
 /** Form wrapper with pending and error states. */
 export function Form({
   submit,
@@ -88,6 +90,8 @@ export function Form({
 }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // False on the server and until the page's scripts run. A form sent before then is sent by the browser itself.
+  const ready = useSyncExternalStore(never, () => true, () => false);
   async function handle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -102,11 +106,11 @@ export function Form({
     }
   }
   return (
-    <form onSubmit={handle} className="max-w-2xl space-y-3">
+    <form method="post" onSubmit={handle} className="max-w-2xl space-y-3">
       {children}
       <InlineError message={error} />
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant={variant} disabled={busy}>
+        <Button type="submit" variant={variant} disabled={busy || !ready}>
           {busy ? 'Working…' : submit}
         </Button>
         {secondary}
