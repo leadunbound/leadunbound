@@ -46,4 +46,5 @@ Record each one here. Do not rerun CI until it passes without recording why it f
 | Seen | Test | What happened | State |
 |---|---|---|---|
 | 2026-12-31, CI, `65657a5` | `7-signals`, the feed | Reached the 180 s limit inside the theme helper, waiting for a CSS transition to end. The test usually takes under 20 s | Helper now finishes transitions instead of waiting. Why the transition never ended is not known |
-| 2026-12-31, CI, `65657a5` | `9-zzzzz-account`, reset request | The confirmation did not appear within 5 s. Seen twice | Fixed: the click could land before the page's scripts had run, so the browser sent the form itself. Forms now wait |
+| 2026-12-31, CI, `65657a5` | `9-zzzzz-account`, reset request | The confirmation did not appear within 5 s. Seen three times | Fixed: the test typed the address while the sign-in page was still showing, so the reset form stayed empty |
+| 2026-12-31, CI, `ae82d61` | `agents`, past its time limit | The run failed with `time_limit`, but its fetch kept `run_cancelled` | Open. Not reproduced in 25 local repeats; cause not known |
