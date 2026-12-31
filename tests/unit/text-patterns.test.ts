@@ -3,7 +3,7 @@
  * that a slow machine passes and a pattern that backtracks does not.
  */
 import { describe, expect, it } from 'vitest';
-import { withoutNames } from '../../apps/api/src/qualification-service.js';
+import { withoutNames } from '../../apps/api/src/redaction.js';
 import { senderName } from '../../apps/worker/src/mail.js';
 import { sizeRange } from '../../packages/shared/src/icp-match.js';
 import { draftProblem } from '../../packages/shared/src/outreach.js';

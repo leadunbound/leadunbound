@@ -8,7 +8,7 @@ import { AiTaskService, proposalOf } from './ai-task-service.js';
 import type { ApiConfig } from './config.js';
 import { ApiError, CONFIG, DB, notFound, parse, requirePermission, uuid, type Actor } from './http.js';
 import { OutreachService } from './outreach-service.js';
-import { withoutNames } from './qualification-service.js';
+import { withoutNames } from './redaction.js';
 import { addMonths, retentionOf } from './signal-service.js';
 import { audit, withLockedMembership } from './tenant-actions.js';
 
