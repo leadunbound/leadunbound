@@ -219,6 +219,32 @@ describe('a run', () => {
     expect(asked).toEqual([]);
   });
 
+  it('past its time limit records that reason on a fetch refused while the run was being ended', async () => {
+    const id = await agent([{ sourceId: await source(), query: 'pumps' }]);
+    await act(id, 'run');
+    await admin("UPDATE jobs SET status = 'running'");
+    await admin("UPDATE agent_runs SET status = 'running', created_at = now() - interval '11 minutes'");
+    // As the worker refuses it: the failure is written but not yet committed when the run is ended.
+    const fetch = new pg.Client({ connectionString: urls.admin });
+    const settle = new pg.Client({ connectionString: urls.worker });
+    await Promise.all([fetch.connect(), settle.connect()]);
+    try {
+      await fetch.query('BEGIN');
+      await fetch.query("UPDATE jobs SET status = 'failed', error = 'run_cancelled'");
+      const ended = settle.query('SELECT agent_settle_runs()');
+      await until(
+        async () => (await admin<{ n: string }>("SELECT count(*) AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%agent_settle_runs%'"))[0]!.n,
+        (n) => n === '1',
+      );
+      await fetch.query('COMMIT');
+      await ended;
+    } finally {
+      await Promise.all([fetch.end(), settle.end()]);
+    }
+    const failed = await view(id);
+    expect([failed.lastError.code, failed.runs[0].fetches[0].error]).toEqual(['time_limit', 'time_limit']);
+  });
+
   it('is refused when a source is gated or the daily limit is reached', async () => {
     const ted = await source();
     const id = await agent([{ sourceId: ted, query: 'pumps' }]);
