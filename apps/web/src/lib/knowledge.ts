@@ -167,6 +167,7 @@ export function problemText(code: string): string {
     not_configured: 'The AI provider is not configured. Check the AI provider settings.',
     fetch_not_ready: 'The website text is no longer kept. Read the website again.',
     no_text: 'The website has no readable text.',
+    fetching_off: 'Fetching websites is off on this server.',
   };
   return known[code] ?? `${code.replaceAll('_', ' ')}.`;
 }

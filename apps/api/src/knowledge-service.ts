@@ -4,7 +4,8 @@ import { z } from 'zod';
 import type { PrismaClient, Tx } from '@osp/database';
 import { WEBSITE_FETCH_JOB, aiTaskOutputSchemas } from '@osp/shared';
 import { AiTaskService, proposalOf } from './ai-task-service.js';
-import { ApiError, DB, notFound, parse, requirePermission, uuid, type Actor } from './http.js';
+import type { ApiConfig } from './config.js';
+import { ApiError, CONFIG, DB, notFound, parse, requirePermission, uuid, type Actor } from './http.js';
 import { webUrl } from './signal-service.js';
 import { audit, withLockedMembership, withManager } from './tenant-actions.js';
 
@@ -75,6 +76,7 @@ export class KnowledgeService {
   constructor(
     @Inject(DB) private readonly db: PrismaClient,
     @Inject(AiTaskService) private readonly tasks: AiTaskService,
+    @Inject(CONFIG) private readonly config: ApiConfig,
   ) {}
 
   read(actor: Actor, id: string) {
@@ -158,6 +160,7 @@ export class KnowledgeService {
         if (status !== 'succeeded' || !result?.pages) throw new ApiError(409, 'fetch_not_ready', 'This fetch has no text to analyse');
         return { fetchId, pages: result.pages };
       }
+      if (!this.config.enrichment) throw new ApiError(409, 'enrichment_disabled', 'Fetching websites is off on this server');
       const profile = await tx.businessProfile.findUnique({ where: { workspaceId }, select: { website: true } });
       if (!profile?.website) throw new ApiError(409, 'no_website', 'Set the company website first');
       const active = await tx.job.findFirst({

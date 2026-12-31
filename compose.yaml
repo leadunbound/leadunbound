@@ -103,6 +103,8 @@ services:
       # Path inside the container of the operator's endpoint file, if one is mounted.
       AI_ENDPOINTS_FILE: ${AI_ENDPOINTS_FILE:-}
       TED_LIVE_ENABLED: ${TED_LIVE_ENABLED:-false}
+      ENRICHMENT_LIVE_ENABLED: ${ENRICHMENT_LIVE_ENABLED:-false}
+      ENRICHMENT_DAILY_LIMIT: ${ENRICHMENT_DAILY_LIMIT:-20}
       # P06: a local test mailbox only. A public address is refused; no real mail can be sent.
       TEST_MAIL_HOST: ${TEST_MAIL_HOST:-}
       TEST_MAIL_SMTP_PORT: ${TEST_MAIL_SMTP_PORT:-3025}

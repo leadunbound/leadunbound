@@ -46,7 +46,8 @@ const count = (digits: string) => Number(digits.replaceAll(',', ''));
 
 /** A headcount or range of headcounts: `120`, `50-200`, `500+`, `<10`. Anything else is not comparable. */
 export function sizeRange(value: string): Range | null {
-  const text = key(value).replace(/\s+(employees|people|staff)$/, '');
+  // One blank, then trim: `\s+` before an end anchor is retried from every blank in a run of them.
+  const text = key(value).replace(/\s(employees|people|staff)$/, '').trimEnd();
   const bound = BOUND.exec(text);
   if (bound) {
     const [, sign, digits] = bound;
