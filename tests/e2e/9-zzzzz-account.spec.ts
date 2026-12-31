@@ -9,6 +9,8 @@ test('DEMO account: reset request, link pages and password change', async ({ pag
   await freshAllowance(page);
   await page.goto('/login');
   await page.getByRole('link', { name: 'Forgot your password?' }).click();
+  // The sign-in page has an "Email" field too: typing before this one has replaced it sends nothing.
+  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
   await page.getByLabel('Email').fill('nobody@example.test');
   await page.getByRole('button', { name: 'Send reset link' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'If that address has an account' })).toBeVisible();

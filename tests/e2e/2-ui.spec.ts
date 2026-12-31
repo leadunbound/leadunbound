@@ -212,6 +212,19 @@ test('existing URLs still respond and public screens fit a phone', async ({ brow
   await anonymous.close();
 });
 
+test('a form cannot be sent before the page is ready, and would not put its fields in the address', async ({ browser }) => {
+  const scriptless = await browser.newContext({ javaScriptEnabled: false });
+  const visitor = await scriptless.newPage();
+  for (const [path, submit] of [['/login', 'Sign in'], ['/setup', undefined], ['/password-reset', 'Send reset link']] as const) {
+    await visitor.goto(path);
+    const button = visitor.locator('form button[type="submit"]');
+    await expect(button, path).toBeDisabled();
+    if (submit) await expect(button, path).toHaveText(submit);
+    await expect(visitor.locator('form'), path).toHaveAttribute('method', 'post');
+  }
+  await scriptless.close();
+});
+
 test('a visitor sees the LeadUnbound landing page and favicon', async ({ browser }) => {
   const visitor = await browser.newContext({ viewport: { width: 375, height: 812 } });
   const landing = await visitor.newPage();
