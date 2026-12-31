@@ -12,7 +12,8 @@ export async function setTheme(page: Page, theme: 'light' | 'dark') {
   await page.emulateMedia({ colorScheme: theme });
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
   // Colours fade between themes; a contrast scan made mid-fade reports colours that no one is shown.
-  await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished)));
+  // Finish them rather than wait: a transition that never reports its end held a CI run until the test timed out.
+  await page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSTransition).forEach((a) => a.finish()));
 }
 
 /** Automated WCAG A/AA rules only; it does not replace a manual audit. */
