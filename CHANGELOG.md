@@ -14,3 +14,4 @@ Initial publication of the source code. Experimental alpha; no release has been 
 - "Analyse website" now follows `ENRICHMENT_LIVE_ENABLED`, as company website reading does: off by default, and the worker checks it too. Set it to `true` to keep analysing your own website.
 - Public repository preparation: support page, clearer limitations and supported platform, Dependabot configuration, pinned workflow actions.
 - Lint tooling: `minimatch` updated to 11.0.31 in the lockfile for GHSA-p9q2-3w37-w9wr (moderate, CPU denial of service).
+- Text rules that read imported and inbound text now take time in proportion to its length.

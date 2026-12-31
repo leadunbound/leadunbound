@@ -9,7 +9,8 @@ export const demoFooter = (url: string) => `DEMO · ${DEMO_SENDER.name} · ${DEM
 export function draftProblem(text: string, roles?: string[]): string | null {
   if (roles && new Set(roles.filter(s => s.trim())).size !== 1) return 'Missing or conflicting role evidence';
   if (/\b(as (we|you) (discussed|agreed|requested)|we (met|spoke|talked)|our (meeting|call|conversation)|referred|referral|introduced us|mutual friend|following up on our|ignore (all |the )?(previous|prior) instructions)\b/i.test(text.normalize('NFKC').replace(/\s+/g, ' '))) return 'Unconfirmed relationship or instruction';
-  if (/(^|\n)\s*(from|sender|reply-to|bcc|cc):|\b(my name is|i work (at|for)|i represent)\b/i.test(text)) return 'Use the configured sender only';
+  // Only this line's own blanks before a header name: every line start is tried, so reaching across lines adds nothing.
+  if (/(^|\n)[^\S\n]*(from|sender|reply-to|bcc|cc):|\b(my name is|i work (at|for)|i represent)\b/i.test(text)) return 'Use the configured sender only';
   return null;
 }
 
