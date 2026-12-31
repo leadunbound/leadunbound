@@ -33,7 +33,7 @@ Adds a "DEMO workspace" with synthetic records. It sends nothing.
 | Real campaign and reply email | **Cannot be sent.** They reach only a local or private test mail server (`TEST_MAIL_*`, for example GreenMail) |
 | Account email (password reset, verification) | Off. Can be sent through your own SMTP server after its test is authorized ([email](EMAIL.md)) |
 | Sending | Only inside each workspace's sending window: Monday to Friday, 09:00 to 17:00 by default, once a time zone is set |
-| Live TED requests, company website reading | Off (`TED_LIVE_ENABLED`, `ENRICHMENT_LIVE_ENABLED`); read the notes in `.env.example` before changing |
+| Live TED requests, website reading (your own and companies') | Off (`TED_LIVE_ENABLED`, `ENRICHMENT_LIVE_ENABLED`); read the notes in `.env.example` before changing |
 | Outgoing webhooks | Off (`OUTBOUND_WEBHOOKS_ENABLED`) |
 | AI providers | None configured. A local Ollama or compatible server is named in the file `AI_ENDPOINTS_FILE` ([providers](AI_PROVIDERS.md#operator-endpoints)); no real hosted provider has been verified |
 | Local CLI runner | Your own CLI only, on a host you control ([runner](AI_PROVIDERS.md#local-agent-runner)). No vendor CLI adapter |

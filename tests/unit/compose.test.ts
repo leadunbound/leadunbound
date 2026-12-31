@@ -10,6 +10,12 @@ const compose = readFileSync('compose.yaml', 'utf8');
 /** The text of one entry under `services:`. */
 const service = (name: string) => new RegExp(`\\n  ${name}:\\n((?:    .*\\n|\\n|  #.*\\n)*)`).exec(compose)?.[1] ?? '';
 
+describe('live source switches', () => {
+  it.each(['TED_LIVE_ENABLED', 'ENRICHMENT_LIVE_ENABLED'])('gives %s to both the API and the worker, off by default', (name) => {
+    expect(compose.split(`${name}: \${${name}:-false}`)).toHaveLength(3);
+  });
+});
+
 describe('administrator credential', () => {
   it('is in no environment except the database server’s own', () => {
     for (const name of ['provision', 'migrate', 'api', 'worker', 'web', 'edge', 'valkey']) {

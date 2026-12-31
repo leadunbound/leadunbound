@@ -25,7 +25,7 @@ Settings are environment variables in `.env`, created by `node scripts/init-env.
 | Variable | Use |
 |---|---|
 | `AI_ENDPOINTS_FILE` | Operator-approved local or compatible AI endpoints ([providers](AI_PROVIDERS.md#operator-endpoints)) |
-| `TED_LIVE_ENABLED`, `ENRICHMENT_LIVE_ENABLED`, `ENRICHMENT_DAILY_LIMIT` | Live source requests. Not verified against live services |
+| `TED_LIVE_ENABLED`, `ENRICHMENT_LIVE_ENABLED`, `ENRICHMENT_DAILY_LIMIT` | Live source requests; `ENRICHMENT_LIVE_ENABLED` covers analysing your own website and reading company websites. Off, no request is made. Not verified against live services |
 | `OUTBOUND_WEBHOOKS_ENABLED` | Signed outgoing webhooks |
 | `TEST_MAIL_HOST`, `TEST_MAIL_SMTP_PORT`, `TEST_MAIL_IMAP_PORT`, `TEST_MAIL_USER`, `TEST_MAIL_PASSWORD` | A test mail server on a private network |
 | `SYSTEM_MAIL_*` | Account email through your SMTP server ([email](EMAIL.md)) |

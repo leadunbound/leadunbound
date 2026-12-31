@@ -28,7 +28,7 @@ Developers and technical operators who want to evaluate or help build sales tool
 |---|---|
 | Implemented and tested with synthetic data | Accounts, workspaces and roles; knowledge and profiles; signal intake by hand, CSV and signed webhook; contacts, blocklist, review and scoring; campaigns, approval and send guard; inbox, reports and audit; backup and restore |
 | Simulated or tested against fakes only | AI providers, mail delivery and inbox, sender domain checks |
-| Built but disabled | Live TED, RSS and website reading; campaign mailbox to a real server; account email; outgoing webhooks |
+| Built but disabled | Live TED, RSS and website reading (your own site and companies'); campaign mailbox to a real server; account email; outgoing webhooks |
 | Planned | Claude Code, Codex and Grok CLI adapters; managed hosting ([roadmap](ROADMAP.md)) |
 | Outstanding before production | [Release gates](docs/RELEASE-GATES.md) and [known limitations](docs/KNOWN-LIMITATIONS.md) |
 

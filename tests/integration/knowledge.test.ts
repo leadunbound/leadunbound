@@ -36,6 +36,9 @@ let endpoints: string;
 const listen = (server: Server) => new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
 const port = (server: Server) => (server.address() as AddressInfo).port;
 
+/** An API on which the operator has turned website reading on. */
+const liveApp = () => startApp(false, [], CREDENTIAL_KEYS.publicKey, undefined, false, undefined, false, undefined, false, { dailyLimit: 20 });
+
 beforeAll(async () => {
   site = createServer((request, response) => {
     if (request.url === '/robots.txt') return void response.writeHead(200, { 'content-type': 'text/plain' }).end(page.robots);
@@ -56,7 +59,7 @@ beforeAll(async () => {
   directory = await mkdtemp(join(tmpdir(), 'osp-knowledge-'));
   endpoints = join(directory, 'endpoints.json');
   await writeFile(endpoints, JSON.stringify({ endpoints: { fake: { kind: 'openai_compatible', url: `http://127.0.0.1:${port(provider)}/v1`, location: 'local' } } }));
-  app = await startApp();
+  app = await liveApp();
 });
 beforeEach(async () => {
   await reset();
@@ -82,7 +85,7 @@ afterAll(async () => {
   await rm(directory, { recursive: true, force: true });
 });
 
-const start = async (address = '93.184.216.34') => {
+const start = async (address = '93.184.216.34', access: { websiteLive?: boolean; web?: null } = {}) => {
   worker = await startWorker({
     databaseUrl: urls.worker,
     valkeyUrl,
@@ -93,7 +96,8 @@ const start = async (address = '93.184.216.34') => {
     purgeMs: 3_600_000,
     credentialPrivateKey: CREDENTIAL_KEYS.privateKey,
     endpointsFile: endpoints,
-    web: { resolve: async () => [{ address, family: 4 }], dial: () => ({ address: '127.0.0.1', port: port(site) }) },
+    websiteLive: access.websiteLive,
+    web: access.web === null ? undefined : { resolve: async () => [{ address, family: 4 }], dial: () => ({ address: '127.0.0.1', port: port(site) }) },
   });
 };
 
@@ -224,6 +228,28 @@ describe('website analysis', () => {
     await patch({ website: SITE });
     expect((await analyze()).status).toBe(202);
     expect((await analyze()).body.error.code).toBe('fetch_in_progress');
+  });
+
+  it('is refused while the server has website reading off', async () => {
+    const off = await startApp();
+    try {
+      await patch({ website: SITE });
+      const client = new (a.owner.constructor as typeof Client)(off.url);
+      client.cookie = a.owner.cookie;
+      const refused = await analyze({}, client);
+      expect(refused.status).toBe(409);
+      expect(refused.body.error.code).toBe('enrichment_disabled');
+      expect(await admin("SELECT id FROM jobs WHERE type = 'knowledge.fetch'")).toEqual([]);
+    } finally {
+      await off.close();
+    }
+  });
+
+  it('is not read by a worker that has website reading off, even when already queued', async () => {
+    await start(undefined, { web: null });
+    await patch({ website: SITE });
+    await analyze();
+    expect((await fetched()).analysis).toMatchObject({ status: 'failed', error: 'fetching_off' });
   });
 
   it('records why a page could not be read, and leaves manual entry working', async () => {

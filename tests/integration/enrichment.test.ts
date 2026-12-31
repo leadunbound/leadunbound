@@ -58,7 +58,7 @@ const liveCall = async (method: string, path: string, body?: unknown) => {
   client.cookie = a.owner.cookie;
   return client.request(method, `${base()}${path}`, body);
 };
-const start = () =>
+const start = (access: { web?: null } = {}) =>
   startWorker({
     databaseUrl: urls.worker,
     valkeyUrl,
@@ -66,7 +66,7 @@ const start = () =>
     aiQueueName: `ai-${crypto.randomUUID()}`,
     pollMs: 30,
     purgeMs: 3_600_000,
-    web: { resolve: async () => [{ address: '93.184.215.14', family: 4 }], dial: () => ({ address: '127.0.0.1', port: (site.address() as AddressInfo).port }) },
+    web: access.web === null ? undefined : { resolve: async () => [{ address: '93.184.215.14', family: 4 }], dial: () => ({ address: '127.0.0.1', port: (site.address() as AddressInfo).port }) },
   });
 const settled = async () => {
   for (let i = 0; i < 100; i++) {
@@ -104,6 +104,13 @@ describe('website enrichment', () => {
   it('is off unless the server turns it on', async () => {
     expect((await call('POST', `/companies/${company}/enrichment`)).body.error.code).toBe('enrichment_disabled');
     expect(await admin("SELECT id FROM jobs WHERE type = 'company.fetch'")).toEqual([]);
+  });
+
+  it('is not read by a worker that has website reading off, even when already queued', async () => {
+    worker = await start({ web: null });
+    expect((await request()).status).toBe(202);
+    expect((await settled()).fetch).toMatchObject({ status: 'failed', error: 'fetching_off' });
+    expect(requested).toEqual([]);
   });
 
   it("reads only the company's own domain, on request, and keeps the text with its address", async () => {

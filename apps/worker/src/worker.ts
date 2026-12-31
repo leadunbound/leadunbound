@@ -58,7 +58,9 @@ export interface WorkerConfig {
   ted?: TedTestServer;
   /** Tests only: how to reach a fake feed. Without it no feed is requested while RSS_LIVE_ENABLED is false. */
   rss?: RssTestServer;
-  /** Tests only: how to reach a fake website. */
+  /** Server setting `ENRICHMENT_LIVE_ENABLED`: live website requests. Off when absent. */
+  websiteLive?: boolean;
+  /** Tests only: how to reach a fake website. Without it no website is requested while `websiteLive` is off. */
   web?: WebTestServer;
 }
 
@@ -125,8 +127,8 @@ export async function startWorker(config: WorkerConfig) {
     if (claimedJob.type === 'outreach.reply') return deliverReply(db, workspaceId, jobId, mailbox, await inboxRead());
     if (claimedJob.type === TED_FETCH_JOB) return fetchTed(db, workspaceId, jobId, claimedJob.input as unknown as TedJobInput, claimedJob.agentRunId, { live: config.tedLive, testServer: config.ted });
     if (claimedJob.type === RSS_FETCH_JOB) return fetchRss(db, workspaceId, jobId, claimedJob.input as unknown as { sourceId: string }, claimedJob.agentRunId, config.rss);
-    if (claimedJob.type === WEBSITE_FETCH_JOB) return fetchWebsite(db, workspaceId, jobId, claimedJob.input as unknown as { url: string }, config.web);
-    if (claimedJob.type === COMPANY_FETCH_JOB) return fetchCompany(db, workspaceId, jobId, claimedJob.input as unknown as { url: string }, config.web);
+    if (claimedJob.type === WEBSITE_FETCH_JOB) return fetchWebsite(db, workspaceId, jobId, claimedJob.input as unknown as { url: string }, { live: config.websiteLive, testServer: config.web });
+    if (claimedJob.type === COMPANY_FETCH_JOB) return fetchCompany(db, workspaceId, jobId, claimedJob.input as unknown as { url: string }, { live: config.websiteLive, testServer: config.web });
     try {
       await withContext(db, context, async (tx) => {
         const job = await tx.job.findUniqueOrThrow({ where: { id: jobId } });
