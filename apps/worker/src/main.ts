@@ -1,4 +1,4 @@
-import { requireEnv, tedLiveEnabled } from '@osp/shared';
+import { enrichmentSettings, requireEnv, tedLiveEnabled } from '@osp/shared';
 import { campaignMailConfig, startWorker, systemMailConfig } from './worker.js';
 
 const env = process.env;
@@ -18,6 +18,7 @@ const worker = await startWorker({
   credentialPrivateKey: process.env.CREDENTIALS_PRIVATE_KEY || undefined,
   endpointsFile: process.env.AI_ENDPOINTS_FILE || undefined,
   tedLive: tedLiveEnabled(process.env),
+  websiteLive: enrichmentSettings(process.env) !== undefined,
 });
 console.log('Worker started');
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
