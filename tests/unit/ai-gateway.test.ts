@@ -448,7 +448,8 @@ describe('in a separate process', () => {
     expect(result.stderr).not.toContain(KEY);
   });
 
-  it('accepts a trusted certificate only for the name or address it was issued to', async () => {
+  // Generates a key and starts three processes in turn: seconds on a busy host, so more than the default 5 s.
+  it('accepts a trusted certificate only for the name or address it was issued to', { timeout: 30_000 }, async () => {
     const directory = mkdtempSync(join(tmpdir(), 'gateway-'));
     try {
       execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=model.test', '-addext', 'subjectAltName=DNS:model.test',
