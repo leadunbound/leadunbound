@@ -13,7 +13,7 @@ Accounts: `owner@example.test`, `co-owner@example.test`, `member@example.test`, 
 | Contacts, companies, signals, legal reviewer | Invented. The "review" of the DE policy is not a legal review |
 | Sending window | Open at all hours here; a new workspace starts with Monday to Friday, 09:00 to 17:00 |
 
-**Not available:** real email delivery; live TED, RSS or website reading (so no company-website analysis, and no agent "run" that fetches); real AI providers; contact verification; Claude Code, Codex and Grok adapters; HTTPS. Account mail to a real server is not verified.
+**Not available:** real email delivery; live TED, RSS or website reading (so no company-website analysis, and no agent "run" that fetches); real AI providers; contact verification; Claude Code, Codex and Grok adapters (the first two are built but cannot be enabled); HTTPS. Account mail to a real server is not verified.
 
 ## Walkthrough
 **1. Create an agent.** Agents → New agent. Name it, tick **DEMO list**, *Save and continue*. Choose **DEMO German utilities** (or *New ICP*), *Continue to sample*, *Show sample*. Then *Finish: sourcing only*. (Outreach below uses the seeded **DEMO agent**: one campaign per agent.)

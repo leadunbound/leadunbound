@@ -4,7 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 import { RUNNER_LIMITS, runnerJob, type RunnerError, type RunnerJob } from '@osp/shared';
 import { createSend, type Send } from './client.js';
-import type { RunnerConfig } from './config.js';
+import type { AdapterConfig, RunnerConfig } from './config.js';
 import { removeLeftovers, runContainer } from './container.js';
 
 export { createSend } from './client.js';
@@ -32,14 +32,13 @@ function load(path: string): Credentials | null {
 
 export class Unauthorized extends Error {}
 
-/** What a custom CLI prints: its answer, or that its own sign-in has expired. */
+/** What a CLI, or the wrapper around one, prints: its answer, or that its own sign-in has expired. */
 const cliAnswer = z.union([
   z.strictObject({ output: z.unknown(), usage: z.strictObject({ inputTokens: z.int().min(0), outputTokens: z.int().min(0) }).optional() }),
   z.strictObject({ error: z.literal('auth_expired') }),
 ]);
 
 export function createRunner(config: RunnerConfig, send: Send = createSend(config.apiUrl, config.caFile ? readFileSync(config.caFile, 'utf8') : undefined)) {
-  const adapter = config.adapters.custom;
   let held = load(config.tokenFile);
 
   const authorized = async (path: string, body: unknown) => {
@@ -52,7 +51,7 @@ export function createRunner(config: RunnerConfig, send: Send = createSend(confi
     const answer = await send('pair', {
       code,
       name: config.name,
-      adapters: [{ adapterId: 'custom', capabilities: adapter.capabilities, cliVersion: adapter.cliVersion, imageDigest: adapter.image }],
+      adapters: Object.entries(config.adapters).map(([adapterId, { capabilities, cliVersion, image }]) => ({ adapterId, capabilities, cliVersion, imageDigest: image })),
     });
     if (answer.status !== 200) throw new Error(`Pairing was refused (${answer.status})`);
     const { runnerId, token } = z.object({ runnerId: z.uuid(), token: z.string() }).parse(answer.body);
@@ -69,14 +68,16 @@ export function createRunner(config: RunnerConfig, send: Send = createSend(confi
   }
 
   /** The environment is built from nothing: only the listed names, from the operator's environment. */
-  const environment = () => Object.fromEntries(adapter.env.flatMap((name) => (process.env[name] === undefined ? [] : [[name, process.env[name]!]])));
+  const environment = (adapter: AdapterConfig) => Object.fromEntries(adapter.env.flatMap((name) => (process.env[name] === undefined ? [] : [[name, process.env[name]!]])));
 
-  async function execute(job: RunnerJob, signal: AbortSignal) {
+  async function execute(adapter: AdapterConfig | undefined, job: RunnerJob, signal: AbortSignal) {
     const failed = (error: RunnerError) => ({ status: 'failed' as const, error, usage: null });
+    // The server names the adapter; one this runner does not have is not replaced by another.
+    if (!adapter) return failed('cli_failed');
     const prompt = JSON.stringify({ model: job.model, instructions: job.instructions, evidence: job.evidence, outputSchema: job.outputSchema });
     const timeoutMs = Math.max(1000, Date.parse(job.deadline) - Date.now());
     const egress = adapter.allowedHosts.length ? { proxyImage: config.proxyImage!, allowedHosts: adapter.allowedHosts } : undefined;
-    const end = await runContainer({ image: adapter.image, args: adapter.args, env: environment(), ...(egress && { egress }) }, prompt, { timeoutMs, outputBytes: job.limits.outputBytes }, signal);
+    const end = await runContainer({ image: adapter.image, args: adapter.args, env: environment(adapter), ...(egress && { egress }) }, prompt, { timeoutMs, outputBytes: job.limits.outputBytes }, signal);
     if (!end.ok) return failed(end.error);
     let answer: z.infer<typeof cliAnswer>;
     try {
@@ -110,13 +111,14 @@ export function createRunner(config: RunnerConfig, send: Send = createSend(confi
     // The first heartbeat says the job has begun, so it is not queued again if this process then dies.
     await beat();
     const timer = setInterval(() => void beat(), job.heartbeatMs);
+    const adapter = job.adapterId === 'grok' ? undefined : config.adapters[job.adapterId];
     let result: Awaited<ReturnType<typeof execute>>;
     try {
-      result = await execute(job, abort.signal);
+      result = await execute(adapter, job, abort.signal);
     } finally {
       clearInterval(timer);
     }
-    const answer = await authorized(`jobs/${job.jobId}/result`, { leaseId: job.leaseId, ...result, cliVersion: adapter.cliVersion, adapterVersion: '1' });
+    const answer = await authorized(`jobs/${job.jobId}/result`, { leaseId: job.leaseId, ...result, cliVersion: adapter?.cliVersion ?? 'none', adapterVersion: '1' });
     console.log(`Job ${job.jobId}: ${result.status === 'succeeded' ? 'succeeded' : result.error}; the server answered ${answer.status}`);
     return true;
   }

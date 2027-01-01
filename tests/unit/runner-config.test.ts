@@ -15,8 +15,19 @@ describe('runner configuration', () => {
     }
   });
 
-  it('refuses a vendor adapter, a named image and plain HTTP away from loopback', () => {
-    expect(() => parseConfig({ ...config, adapters: { custom, claude_code: custom } })).toThrow();
+  it('takes the two vendor adapters, but no extra argument or session token for them', () => {
+    const own = { ...custom, env: ['ANTHROPIC_API_KEY'] };
+    expect(() => parseConfig({ ...config, adapters: { claude_code: own, codex: { ...custom, env: ['CODEX_API_KEY'] } } })).not.toThrow();
+    for (const name of ['claude_code', 'codex'] as const) {
+      for (const bad of [{ args: ['--dangerously-skip-permissions'] }, { env: ['CLAUDE_CODE_OAUTH_TOKEN'] }, { env: ['CODEX_ACCESS_TOKEN'] }]) {
+        expect(() => parseConfig({ ...config, adapters: { [name]: { ...custom, ...bad } } }), `${name} ${JSON.stringify(bad)}`).toThrow();
+      }
+    }
+    expect(() => parseConfig({ ...config, adapters: {} })).toThrow(/At least one/);
+    expect(() => parseConfig({ ...config, adapters: { grok: custom } })).toThrow();
+  });
+
+  it('refuses a named image and plain HTTP away from loopback', () => {
     expect(() => parseConfig({ ...config, adapters: { custom: { ...custom, image: 'fake:latest' } } })).toThrow();
     expect(() => parseConfig({ ...config, apiUrl: 'http://osp.example.test' })).toThrow(/https/);
     expect(() => parseConfig({ ...config, apiUrl: 'http://127.0.0.1:3000' })).not.toThrow();
