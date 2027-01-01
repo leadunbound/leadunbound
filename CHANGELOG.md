@@ -11,6 +11,7 @@ Initial publication of the source code. Experimental alpha; no release has been 
 - Docker Compose deployment, backup and restore tooling.
 
 ## Unreleased
+- A fetch refused because its agent run passed the time limit now records `time_limit`, not `run_cancelled`.
 - "Analyse website" now follows `ENRICHMENT_LIVE_ENABLED`, as company website reading does: off by default, and the worker checks it too. Set it to `true` to keep analysing your own website.
 - A form can no longer be sent before its page is ready, which would have put what was typed, passwords included, in the address.
 - Public repository preparation: support page, clearer limitations and supported platform, Dependabot configuration, pinned workflow actions.
