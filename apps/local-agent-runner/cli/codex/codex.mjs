@@ -38,7 +38,7 @@ export function run(job, { bin = BIN, env = process.env, cwd = '/work', dir = '/
     cwd,
     input: `${job.instructions}\n\n${JSON.stringify({ evidence: job.evidence })}`,
     read(event) {
-      if (event.item && !ALLOWED_ITEMS.has(event.item.type)) return FAILED;
+      if (('item' in event || event.type.startsWith('item.')) && !ALLOWED_ITEMS.has(event.item?.type)) return FAILED;
       if (event.type === 'item.completed' && event.item?.type === 'agent_message') answer = event.item.text;
       if (event.type === 'turn.completed') usage = event.usage;
       if (event.type === 'turn.failed' || event.type === 'error') failure = event.error?.message ?? event.message ?? 'failed';

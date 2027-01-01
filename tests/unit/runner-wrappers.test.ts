@@ -23,13 +23,26 @@ beforeAll(async () => {
 afterAll(() => rmSync(directory, { recursive: true, force: true }));
 
 const job = { model: 'known', instructions: 'i', evidence: [], outputSchema: {} };
-function cli(events: unknown[], code = 0): string {
+function printing(stdout: string, code = 0): string {
   const path = join(directory, `cli-${crypto.randomUUID()}`);
-  const lines = events.map((event) => JSON.stringify(event)).join('\n');
-  writeFileSync(path, `#!/usr/bin/env node\nprocess.stdin.resume().on('end', () => { process.stdout.write(${JSON.stringify(`${lines}\n`)}); process.exitCode = ${code}; });\n`);
+  // A shell script, not Node: the cases below start many of them.
+  writeFileSync(`${path}.out`, stdout);
+  writeFileSync(path, `#!/bin/sh\ncat >/dev/null\ncat "$0.out"\nexit ${code}\n`);
   chmodSync(path, 0o700);
   return path;
 }
+const jsonl = (events: unknown[]) => events.map((event) => `${JSON.stringify(event)}\n`).join('');
+const cli = (events: unknown[], code = 0) => printing(jsonl(events), code);
+
+/** A good run with one bad line put before it, inside it, after it, and after it without a newline. */
+const spoiled = (good: unknown[], bad: string) => [
+  `${bad}\n${jsonl(good)}`,
+  `${jsonl(good.slice(0, -1))}${bad}\n${jsonl(good.slice(-1))}`,
+  `${jsonl(good)}${bad}\n`,
+  `${jsonl(good)}${bad}`,
+];
+const MALFORMED = ['{broken', '{"type":"result"', 'plain text'];
+const NOT_EVENTS = ['null', 'true', '7', '"text"', '[]', '{}', '{"type":null}', '{"type":7}'];
 
 describe('the Claude Code wrapper', () => {
   const init = { type: 'system', subtype: 'init', tools: ['StructuredOutput'], mcp_servers: [] };
@@ -61,6 +74,14 @@ describe('the Claude Code wrapper', () => {
     expect(await outcome([init, { type: 'result', is_error: false, result: 'text' }])).toEqual({ answer: {} });
   });
 
+  it('fails on a line that is not an event, wherever it is', async () => {
+    const good = [init, result];
+    for (const bad of [...MALFORMED, ...NOT_EVENTS, '{"type":"assistant","message":{"content":"x"}}', '{"type":"assistant","message":{"content":[null]}}']) {
+      await Promise.all(spoiled(good, bad).map(async (stdout) => expect(await claude.run(job, { bin: printing(stdout), cwd: directory }), stdout).toEqual({ failed: true })));
+    }
+    expect(await claude.run(job, { bin: printing(`\n${jsonl(good)}\n`), cwd: directory })).toHaveProperty('answer.output');
+  });
+
   it('refuses a model name that could pass for an option', async () => {
     expect(await outcome([init, result], 0, { model: '--dangerously-skip-permissions' })).toEqual({ failed: true });
   });
@@ -87,6 +108,15 @@ describe('the Codex wrapper', () => {
   it('reports a refused sign-in, and an answer that is not JSON', async () => {
     expect(await outcome([{ type: 'turn.failed', error: { message: 'unexpected status 401 Unauthorized: x' } }], 1)).toEqual({ answer: { error: 'auth_expired' } });
     expect(await outcome([said('done'), done])).toEqual({ answer: {} });
+  });
+
+  it('fails on a line that is not an event, wherever it is', async () => {
+    const good = [said('{"a":1}'), done];
+    const run = (stdout: string) => codex.run(job, { bin: printing(stdout), cwd: directory, dir: directory, home: join(directory, 'home') });
+    for (const bad of [...MALFORMED, ...NOT_EVENTS, '{"type":"item.completed","item":null}', '{"type":"item.completed","item":"x"}', '{"type":"item.completed"}']) {
+      await Promise.all(spoiled(good, bad).map(async (stdout) => expect(await run(stdout), stdout).toEqual({ failed: true })));
+    }
+    expect(await run(`\n${jsonl(good)}\n`)).toHaveProperty('answer.output');
   });
 
   it('refuses a model that its lockdown does not cover', async () => {

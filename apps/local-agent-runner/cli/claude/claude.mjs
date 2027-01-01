@@ -2,7 +2,7 @@
  * The Claude Code CLI, unmodified, with no tool. It signs in by whatever the CLI itself supports: this wrapper reads
  * no credential and removes no sign-in method.
  */
-import { AUTH_EXPIRED, FAILED, INVALID, count, drive, isModel, main } from '../common.mjs';
+import { AUTH_EXPIRED, FAILED, INVALID, count, drive, isModel, isObject, main } from '../common.mjs';
 
 const BIN = '/opt/cli/node_modules/.bin/claude';
 /** The CLI's own means of returning structured output. Nothing else may be offered or asked for. */
@@ -47,7 +47,10 @@ export function run(job, { bin = BIN, env = process.env, cwd = '/work' } = {}) {
         if (!closed) return FAILED;
         started = true;
       }
-      if (event.type === 'assistant' && event.message?.content?.some((part) => part.type === 'tool_use' && part.name !== ALLOWED_TOOL)) return FAILED;
+      if (event.type === 'assistant') {
+        const parts = event.message?.content;
+        if (!Array.isArray(parts) || !parts.every((part) => isObject(part) && (part.type !== 'tool_use' || part.name === ALLOWED_TOOL))) return FAILED;
+      }
       if (event.type === 'result') result = event;
       return undefined;
     },
