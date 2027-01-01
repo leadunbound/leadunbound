@@ -5,7 +5,7 @@ LeadUnbound is an experimental alpha. It has had **no independent security revie
 - **Real email delivery.** Campaign and reply mail reach only a local or private test mail server, and only allow-listed `example.test` recipients.
 - **Hosted AI providers.** Adapters are tested against fake servers only; none has been verified against a real provider. Do not enter real provider keys.
 - **Live data sources.** TED, RSS and website reading (your own and companies') are off and not verified against the live services.
-- **Claude Code, Codex and Grok CLI adapters.** Planned, not built. Only an operator's own CLI can be run.
+- **Claude Code and Codex CLI adapters.** Built and tested against a stand-in only; they cannot be enabled. Grok Build is not built. Only an operator's own CLI can be run.
 - Contact verification services, managed hosting and billing.
 
 ## Simulated in the demo

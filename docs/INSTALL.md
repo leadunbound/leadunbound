@@ -36,7 +36,7 @@ Adds a "DEMO workspace" with synthetic records. It sends nothing.
 | Live TED requests, website reading (your own and companies') | Off (`TED_LIVE_ENABLED`, `ENRICHMENT_LIVE_ENABLED`); read the notes in `.env.example` before changing |
 | Outgoing webhooks | Off (`OUTBOUND_WEBHOOKS_ENABLED`) |
 | AI providers | None configured. A local Ollama or compatible server is named in the file `AI_ENDPOINTS_FILE` ([providers](AI_PROVIDERS.md#operator-endpoints)); no real hosted provider has been verified |
-| Local CLI runner | Your own CLI only, on a host you control ([runner](AI_PROVIDERS.md#local-agent-runner)). No vendor CLI adapter |
+| Local CLI runner | Your own CLI only, on a host you control ([runner](AI_PROVIDERS.md#local-agent-runner)). Vendor CLI adapters cannot be enabled |
 
 ## Upgrading, backups, recovery
 [Configuration](CONFIGURATION.md) · [Troubleshooting](TROUBLESHOOTING.md) · [Backup, restore and upgrade](BACKUP-RESTORE.md) · [Ownership recovery](OPERATOR-RECOVERY.md) · [Third-party licences](THIRD-PARTY.md). For a tagged build run `node scripts/release-check.mjs` and set `OSP_IMAGE` and `OSP_MIGRATE_IMAGE` in `.env` to the tags it prints in `release/manifest.json`.

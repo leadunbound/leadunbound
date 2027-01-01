@@ -17,6 +17,7 @@ pnpm test
 docker compose -f compose.test.yaml up -d --wait
 pnpm test:integration                 # applies the migrations to a fresh database, including upgrade tests
 pnpm test:isolation                   # fake CLI, real container engine on this host
+OSP_CLI_IMAGES=1 pnpm test:isolation  # also the Claude Code and Codex images against a stand-in; downloads both CLIs, not run in CI
 docker compose -f compose.test.yaml down
 pnpm licenses:check
 pnpm audit:deps                       # needs network

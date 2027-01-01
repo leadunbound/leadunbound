@@ -3,7 +3,7 @@ API providers (OpenAI-compatible endpoints, OpenAI, Anthropic, OpenRouter, xAI a
 
 ## Adapters
 - **API gateway:** OpenAI API, Anthropic API, OpenRouter, xAI API, Ollama, custom compatible API providers.
-- **Local Agent Runner:** an operator-configured custom CLI adapter. Claude Code, Codex and Grok Build CLI adapters are planned and not built.
+- **Local Agent Runner:** an operator-configured custom CLI adapter. Claude Code and Codex CLI adapters are built, tested against a stand-in only, and cannot be enabled. Grok Build is not built.
 
 ## Capability declaration
 Each adapter declares: structured output, tool-free execution, usage reporting, cancellation, data destination (local or remote) and authentication mode. A task is routed only to an adapter with the needed capabilities: structured output, tool-free execution and cancellation for every task (`ADAPTER_CAPABILITIES`; checked when a route is saved, when a task is created and before the call).
@@ -42,7 +42,7 @@ None has been run against a real provider.
   - Do not use the provider's default 30-day retention for confidential or personal customer data without explicit authorization and the applicable privacy review.
 
 ## Local agent runner
-`apps/local-agent-runner` is run by an operator: `node dist/main.js config.json`, with `OSP_RUNNER_PAIRING_CODE` on the first start. Only the operator's `custom` adapter exists. **No vendor adapter is built or enabled, and no subscription sign-in exists.**
+`apps/local-agent-runner` is run by an operator: `node dist/main.js config.json`, with `OSP_RUNNER_PAIRING_CODE` on the first start. Only the operator's `custom` adapter can be enabled. **No vendor adapter can be enabled, no subscription sign-in exists, and no real account or model has been used.**
 
 ```json
 {"apiUrl": "https://osp.example.test", "name": "Office runner", "tokenFile": "/var/lib/osp-runner/token",
@@ -54,7 +54,27 @@ The CLI reads one JSON object on standard input (`model`, `instructions`, `evide
 
 **Network.** With `allowedHosts` empty the job has none. To let the CLI reach its vendor or your own model server over public HTTPS, list `"name:port"` entries, declare `"dataDestination": "remote"`, build the proxy (`docker build --quiet apps/local-agent-runner/proxy`) and put the printed id in a top-level `proxyImage`. The job then sits on a network with no route out and no address of the host; its only exit is that proxy, set as `HTTPS_PROXY`, which tunnels to the listed names and refuses any that resolve to a private or host address. The CLI must honour `HTTPS_PROXY`. Data can leave through an allowed host.
 
-**Not built:** a sign-in volume, vendor adapters and subscription sign-in. An adapter whose last job answered `auth_expired` is shown as blocked.
+**Not built:** a sign-in volume and subscription sign-in. An adapter whose last job answered `auth_expired` is shown as blocked.
+
+### Claude Code and Codex adapters
+`apps/local-agent-runner/cli` builds one image per CLI from the official npm package at an exact version (`claude/package-lock.json`, `codex/package-lock.json` hold the integrity hashes):
+
+```bash
+cd apps/local-agent-runner/cli
+docker build --quiet -f claude/Dockerfile .    # Claude Code 2.1.358
+docker build --quiet -f codex/Dockerfile .     # Codex CLI 0.180.0
+```
+
+Configure them as `claude_code` or `codex` beside or instead of `custom`. They take no `args`, and `env` may not name a session token. The runner lists them, disabled; the server refuses to enable them.
+
+The CLI is not modified. A wrapper fixes its arguments and fails the task if the CLI reports or asks for anything beyond answering. What the model is offered, measured with these versions:
+
+| Adapter | Offered to the model | Notes |
+|---|---|---|
+| Claude Code | `StructuredOutput`, and an inert `DeferredToolPlaceholder` | Retries are switched off |
+| Codex | `message_user` (a question nobody can answer in a non-interactive run) | Needs the catalog and feature list written at image build. A model outside the CLI's bundled catalog is refused. The CLI's own request retries stay on |
+
+Running Claude Code as part of a product is subject to [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance); you are responsible for meeting them and OpenAI's. Check them before using either image.
 
 **Enabling:** run `pnpm test:isolation` on the runner host, then an Owner or Admin records that evidence when enabling. The tests cover the image built from `tests/fixtures/fake-cli`; another image or host needs its own run.
 
